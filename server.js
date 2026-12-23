@@ -277,7 +277,7 @@ const HILO = require('./hilo')({ app, io, userFromCookie: c => db.userFromToken(
 
 /* ---------- หน้าเว็บ: หน้าผู้จัดต้องล็อกอินก่อน ---------- */
 const noCache = res => res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-for (const page of ['host', 'wheel', 'forms', 'card-host', 'hilo-host']) {
+for (const page of ['home', 'host', 'wheel', 'forms', 'card-host', 'hilo-host']) {
   app.get(['/' + page, '/' + page + '.html'], wrap(async (req, res) => {
     if (!(await currentUser(req))) return res.redirect('/login.html');
     noCache(res); res.sendFile(path.join(__dirname, 'public', page + '.html'));

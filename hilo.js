@@ -1,4 +1,4 @@
-// ไฮโล (Hi-Lo) — ทอยลูกเต๋า 3 ลูก บนกระดานจอใหญ่ ผู้เล่นแทง/ทายผ่านมือถือ (Socket.IO namespace /hilo)
+// High-Low (Hi-Lo) — ทอยลูกเต๋า 3 ลูก บนกระดานจอใหญ่ ผู้เล่นแทง/ทายผ่านมือถือ (Socket.IO namespace /hilo)
 // ผู้จัด: /hilo-host.html (ต้องล็อกอิน)  •  ผู้เล่น: /hilo.html?pin=xxxxxx
 // แต้มทั้งหมดเป็นแต้มสมมุติเพื่อความสนุก ไม่ใช่เงินจริง
 const crypto = require('crypto');
@@ -250,7 +250,7 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
     }
     socket.on('player:join', ({ pin, name, playerId } = {}, ack) => {
       const r = rooms.get(String(pin || '').trim());
-      if (!r) return ack?.({ ok: false, error: 'ไม่พบห้องไฮโลนี้ กรุณาตรวจสอบ PIN' });
+      if (!r) return ack?.({ ok: false, error: 'ไม่พบห้อง High-Lowนี้ กรุณาตรวจสอบ PIN' });
       if (playerId && r.players.has(playerId)) return attach(r, r.players.get(playerId), ack);
       if (!name) return ack?.({ ok: true, needName: true });
       const nm = cleanName(name);
