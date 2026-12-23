@@ -269,12 +269,9 @@ app.delete('/api/games/:id', needAuth(), wrap(async (req, res) => {
 /* ---------- วงล้อสุ่มโชค + แบบประเมิน ---------- */
 require('./features')(app, db, needAuth, wrap);
 
-/* ---------- Funny Card (ป๊อกเด้งออนไลน์) ---------- */
-const CARD = require('./cards')({ app, io, userFromCookie: c => db.userFromToken(readCookie(c, COOKIE)), pinTaken: p => games.has(p) });
-
 /* ---------- หน้าเว็บ: หน้าผู้จัดต้องล็อกอินก่อน ---------- */
 const noCache = res => res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-for (const page of ['host', 'wheel', 'forms', 'card-host']) {
+for (const page of ['host', 'wheel', 'forms']) {
   app.get(['/' + page, '/' + page + '.html'], wrap(async (req, res) => {
     if (!(await currentUser(req))) return res.redirect('/login.html');
     noCache(res); res.sendFile(path.join(__dirname, 'public', page + '.html'));
@@ -297,7 +294,7 @@ const games = new Map();
 
 function newPin() {
   let pin;
-  do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (games.has(pin) || CARD.rooms.has(pin));
+  do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (games.has(pin));
   return pin;
 }
 const token = () => crypto.randomBytes(16).toString('hex');
@@ -536,6 +533,27 @@ io.on('connection', socket => {
       return;
     }
     if (!name) return ack?.({ ok: true, needName: true, title: g.quiz.title });
+    const nm0 = String(name).replace(/\s+/g, ' ').trim().slice(0, 20);
+    // กลับเข้าเกมด้วยชื่อเดิม (กรณีเครื่องจำ session ไม่ได้ เช่น เปิดใน LINE/โหมดส่วนตัว หรือปิดเบราว์เซอร์ไป)
+    const old = nm0 && g.names.has(nm0.toLowerCase())
+      ? [...g.players.values()].find(x => x.name.toLowerCase() === nm0.toLowerCase()) : null;
+    if (old) {
+      const takeOver = () => {
+        if (old.socketId && old.socketId !== socket.id) io.to(old.socketId).emit('player:replaced');
+        old.socketId = socket.id; old.connected = true;
+        game = g; player = old; role = 'player';
+        ack?.({ ok: true, playerId: old.id, name: old.name, rejoined: true });
+        socket.emit('player:state', playerView(g, old));
+        if (g.hostSocket) io.to(g.hostSocket).emit('host:state', hostView(g));
+      };
+      const oldSock = old.socketId && io.sockets.sockets.get(old.socketId);
+      if (!old.connected || !oldSock) return takeOver();
+      // เครื่องเดิมยังดูเหมือนออนไลน์ → ถามเครื่องเดิมก่อน ถ้าไม่ตอบใน 3 วินาที ถือว่าหลุดแล้ว ให้เข้าแทนได้
+      return oldSock.timeout(3000).emit('player:ping', (err) => {
+        if (err) return takeOver();
+        ack?.({ ok: false, error: 'ชื่อนี้มีคนใช้อยู่ในเกมแล้ว ลองชื่ออื่น (ถ้าเป็นคุณเองที่หลุดมา ให้ปิดหน้าเกมในเครื่องเดิมก่อน)' });
+      });
+    }
     if (g.state === 'ended') return ack?.({ ok: false, error: 'เกมนี้จบแล้ว' });
     if (g.locked) return ack?.({ ok: false, error: 'ผู้จัดล็อกห้องแล้ว ไม่สามารถเข้าร่วมได้' });
     const nm = String(name).replace(/\s+/g, ' ').trim().slice(0, 20);
@@ -554,7 +572,7 @@ io.on('connection', socket => {
   });
 
   socket.on('player:answer', (choice, ack) => {
-    if (role !== 'player' || !game || !player || !game.players.has(player.id)) return ack?.({ ok: false });
+    if (role !== 'player' || !game || !player || !game.players.has(player.id) || player.socketId !== socket.id) return ack?.({ ok: false, error: 'มีการเข้าเกมด้วยชื่อนี้จากเครื่องอื่นแล้ว' });
     const g = game, now = Date.now();
     if (g.state !== 'question' || now > g.endAt + GRACE_MS) return ack?.({ ok: false, error: 'หมดเวลา' });
     if (g.answers.has(player.id)) return ack?.({ ok: false, error: 'ตอบไปแล้ว' });
