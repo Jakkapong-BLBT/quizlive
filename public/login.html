@@ -55,7 +55,7 @@
 </div>
 <script>
 const $ = s => document.querySelector(s);
-fetch('/api/me').then(r => r.ok && location.replace('/host.html')).catch(() => {});
+fetch('/api/me').then(r => r.ok && location.replace('/home.html')).catch(() => {});
 $('#f').onsubmit = async e => {
   e.preventDefault();
   $('#err').classList.add('hidden');
@@ -64,7 +64,7 @@ $('#f').onsubmit = async e => {
     const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('#u').value, password: $('#p').value }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'เข้าสู่ระบบไม่สำเร็จ');
-    location.replace('/host.html');
+    location.replace('/home.html');
   } catch (ex) {
     $('#err').textContent = ex.message === 'Failed to fetch' ? 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง' : ex.message;
     $('#err').classList.remove('hidden');

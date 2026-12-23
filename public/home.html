@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuizLive — หน้าแรก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .home{max-width:1200px;margin:0 auto;padding:26px 20px 60px}
+  .hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+  .hero h1{margin:0;font-size:clamp(28px,4vw,44px);line-height:1.1}.hero h1 b{color:var(--accent)}
+  .hero p{margin:6px 0 0;opacity:.85;font-size:1.05em}
+  .hero .tx{flex:1;min-width:260px}
+  .join{background:#fff;color:var(--ink);border-radius:18px;padding:14px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.25)}
+  .join .u{font-weight:800;font-size:1.15em;color:var(--bg2);word-break:break-all}.join small{color:var(--muted)}
+  .sec{display:flex;align-items:center;gap:10px;margin:26px 0 12px}.sec h2{margin:0;font-size:1.4em}.sec::after{content:'';flex:1;height:2px;background:rgba(255,255,255,.15);border-radius:2px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:16px}
+  .gcard{position:relative;display:flex;flex-direction:column;gap:6px;padding:22px 20px 18px;border-radius:24px;color:#fff;text-decoration:none;min-height:200px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.28);transition:transform .15s,box-shadow .15s}
+  .gcard:hover{transform:translateY(-4px);box-shadow:0 16px 30px rgba(0,0,0,.35)}
+  .gcard:active{transform:translateY(0)}
+  .gcard .ic{font-size:58px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+  .gcard h3{margin:6px 0 0;font-size:1.6em;line-height:1.1}
+  .gcard p{margin:0;opacity:.95;line-height:1.45;font-size:.98em}
+  .gcard .go2{margin-top:auto;padding-top:10px;font-weight:700;opacity:.95}
+  .gcard .tag{position:absolute;top:14px;right:14px;background:var(--accent);color:var(--ink);font-size:.8em;font-weight:700;border-radius:999px;padding:2px 10px}
+  .gcard::after{content:'';position:absolute;right:-40px;bottom:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.1)}
+  .gcard.sm{min-height:150px}.gcard.sm .ic{font-size:42px}.gcard.sm h3{font-size:1.3em}
+  .g1{background:linear-gradient(140deg,#ff2e7e,#c2185b)}.g2{background:linear-gradient(140deg,#1aa260,#0b6b3a)}.g3{background:linear-gradient(140deg,#ff8a00,#d84315)}
+  .g4{background:linear-gradient(140deg,#7b3fe4,#4a1aa8)}.g5{background:linear-gradient(140deg,#1e88e5,#0d47a1)}.g6{background:linear-gradient(140deg,#00a8a8,#00695c)}.g7{background:linear-gradient(140deg,#5d4e7a,#2b1a5a)}
+  .steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+  .steps div{background:rgba(255,255,255,.1);border-radius:16px;padding:14px 16px;line-height:1.5}.steps b{color:var(--accent);font-size:1.3em;margin-right:6px}
+</style>
+</head>
+<body>
+<div class="nav" id="nav"></div>
+<div class="home">
+  <div class="hero"><div class="tx"><h1 id="hi">สวัสดี 👋</h1><p>เลือกเกมหรือเครื่องมือที่ต้องการ แล้วฉายหน้าจอขึ้นจอใหญ่ ผู้เล่นใช้มือถือสแกน QR เข้าร่วม</p></div>
+    <div class="join"><div style="font-size:34px">📱</div><div><small>ผู้เล่นทุกเกมเข้าที่</small><div class="u" id="jurl"></div><small>แล้วใส่ PIN ที่ขึ้นบนจอ</small></div><button class="primary small" id="cp">คัดลอก</button></div></div>
+
+  <div class="sec"><h2>🎮 เกม</h2></div>
+  <div class="grid">
+    <a class="gcard g1" href="/host.html#lib"><span class="tag" id="tQuiz">Quiz</span><div class="ic">📚</div><h3>Quiz สด</h3><p>สร้างคำถาม เล่นพร้อมกันได้หลายร้อยคน ตอบถูกและเร็วได้คะแนนมาก จัดอันดับสดทุกข้อ</p><div class="go2">สร้าง / เริ่มเกม →</div></a>
+    <a class="gcard g2" href="/card-host.html"><span class="tag">หลายโต๊ะ</span><div class="ic">🃏</div><h3>Funny Card</h3><p>ป๊อกเด้งออนไลน์ แจกไพ่ลงมือถือ แบ่งโต๊ะอัตโนมัติ มีเด้ง ป๊อก ตอง เซียน</p><div class="go2">เปิดห้อง →</div></a>
+    <a class="gcard g3" href="/hilo-host.html"><span class="tag">ใหม่</span><div class="ic">🎲</div><h3>High-Low</h3><p>เขย่าเต๋า 3 ลูกบนจอใหญ่ ผู้เล่นแทงสูง–ต่ำ เต็ง โต๊ด ตอง ผ่านมือถือ หรือโหมดทายผลไม่มีเดิมพัน</p><div class="go2">เปิดห้อง →</div></a>
+    <a class="gcard g4" href="/wheel.html"><div class="ic">🎡</div><h3>วงล้อสุ่มโชค</h3><p>ลงชื่อผ่าน QR ตั้งรางวัลหลายรอบ สละสิทธิ์แล้วจับใหม่ สุ่มบนเซิร์ฟเวอร์ ตรวจสอบได้</p><div class="go2">จับรางวัล →</div></a>
+  </div>
+
+  <div class="sec"><h2>🧰 เครื่องมือ</h2></div>
+  <div class="grid">
+    <a class="gcard sm g5" href="/forms.html"><span class="tag" id="tForm" hidden></span><div class="ic">📝</div><h3>แบบประเมิน</h3><p>แบบประเมินหลังอบรม สแกน QR ตอบ สรุปผลกราฟสด ส่งออก CSV</p></a>
+    <a class="gcard sm g6" href="/host.html#hist"><span class="tag" id="tHist" hidden></span><div class="ic">📊</div><h3>ประวัติผล</h3><p>ผล Quiz ที่เล่นไปแล้ว อันดับทุกคน ดาวน์โหลด Excel</p></a>
+    <a class="gcard sm g7 hidden" href="/host.html#users" id="cUsers"><div class="ic">👥</div><h3>จัดการผู้ใช้</h3><p>เพิ่มผู้จัด กำหนดอายุบัญชี รีเซ็ตรหัสผ่าน</p></a>
+  </div>
+
+  <div class="sec"><h2>💡 ใช้งานใน 3 ขั้น</h2></div>
+  <div class="steps"><div><b>1</b>เลือกเกมด้านบน ตั้งค่า แล้วกด <b style="font-size:1em">เปิดห้อง</b></div><div><b>2</b>ฉายหน้าจอขึ้นจอใหญ่ ให้ผู้เล่นสแกน QR ใส่ชื่อ</div><div><b>3</b>กดเริ่มเกม จบแล้วดูอันดับ และดาวน์โหลดผลได้ทันที</div></div>
+</div>
+<script src="menu.js"></script>
+<script src="nav.js"></script>
+<script>
+const url = location.host;
+$('#jurl').textContent = url;
+$('#cp').onclick = () => navigator.clipboard?.writeText(location.origin).then(() => { $('#cp').textContent = 'คัดลอกแล้ว ✓'; setTimeout(() => $('#cp').textContent = 'คัดลอก', 1500); });
+bootNav('home').then(async d => {
+  if (!d) return;
+  const h = new Date().getHours();
+  $('#hi').innerHTML = `${h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}, <b>${esc(ME.displayName)}</b> 👋`;
+  $('#cUsers').classList.toggle('hidden', ME.role !== 'super');
+  const tag = (id, t) => { const e = $(id); e.textContent = t; e.hidden = false; };
+  api('GET', '/api/quizzes').then(r => tag('#tQuiz', `${r.quizzes.length} ชุดคำถาม`)).catch(() => {});
+  api('GET', '/api/forms').then(r => r.forms.length && tag('#tForm', `${r.forms.length} แบบ`)).catch(() => {});
+  api('GET', '/api/games').then(r => r.games.length && tag('#tHist', `เล่นแล้ว ${r.games.length} ครั้ง`)).catch(() => {});
+}).catch(() => {});
+</script>
+</body>
+</html>

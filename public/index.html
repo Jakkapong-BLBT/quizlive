@@ -160,7 +160,7 @@ function joinGame() {
   call('player:join', { pin, name }, res => {
     $('#btnPin').disabled = false; $('#btnPin').textContent = 'เข้าเกม!';
     if (!res.ok && /ไม่พบเกม/.test(res.error)) {
-      // PIN นี้อาจเป็นห้อง Funny Card หรือ ไฮโล → พาไปหน้าเกมนั้น
+      // PIN นี้อาจเป็นห้อง Funny Card หรือ High-Low → พาไปหน้าเกมนั้น
       const q = 'pin=' + pin + '&name=' + encodeURIComponent(name);
       return fetch('/api/card/exists/' + pin).then(r => r.json()).then(d => {
         if (d.ok) return location.href = '/card.html?' + q;

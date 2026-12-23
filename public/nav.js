@@ -26,23 +26,9 @@ async function bootNav(active) {
   const d = await api('GET', '/api/me');
   ME = d.user;
   if (ME.mustChange) { location.replace('/host.html'); return; }
-  const tabs = [
-    ['lib', '📚 แบบทดสอบ', '/host.html#lib'],
-    ['hist', '📊 ประวัติผล', '/host.html#hist'],
-    ['wheel', '🎡 วงล้อสุ่มโชค', '/wheel.html'],
-    ['forms', '📝 แบบประเมิน', '/forms.html'],
-    ['card', '🃏 Funny Card', '/card-host.html'],
-    ['hilo', '🎲 ไฮโล', '/hilo-host.html'],
-    ...(ME.role === 'super' ? [['users', '👥 จัดการผู้ใช้', '/host.html#users']] : []),
-  ];
-  $('#nav').innerHTML = `<span class="brand">Quiz<b>Live</b></span>
-    ${tabs.map(([k, t, h]) => `<a class="tab ${k === active ? 'on' : ''}" href="${h}">${t}</a>`).join('')}
-    <span class="sp"></span>
-    <span class="who">${esc(ME.displayName)} (${esc(ME.username)})${ME.role === 'super' ? '<small>SUPER</small>' : ''}</span>
-    ${ME.expiresAt && ME.expiresAt - Date.now() < 7 * 864e5 ? `<span class="who" style="color:var(--accent)" title="ติดต่อผู้ดูแลระบบเพื่อต่ออายุ">⏳ บัญชีเหลือ ${Math.ceil((ME.expiresAt - Date.now()) / 864e5)} วัน</span>` : ''}
-    <a class="tab small" href="/host.html#pw">เปลี่ยนรหัสผ่าน</a>
-    <a class="tab small" href="/host.html#rc">รหัสกู้คืน</a>
-    <button class="ghost small" id="navLogout">ออกจากระบบ</button>`;
+  $('#nav').innerHTML = qlNavHTML(active);
+  qlWho(ME);
   $('#navLogout').onclick = async () => { if (!confirm('ออกจากระบบ?')) return; await api('POST', '/api/logout', {}).catch(() => {}); location.replace('/login.html'); };
   return d;
 }
+

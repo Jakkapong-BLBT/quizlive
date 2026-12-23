@@ -94,13 +94,6 @@
   .pbar{display:inline-block;height:10px;border-radius:5px;background:var(--ok);vertical-align:middle}
   .confetti{position:fixed;inset:0;pointer-events:none;z-index:5}
   /* nav */
-  .nav{display:flex;align-items:center;gap:6px;padding:10px 22px;background:rgba(0,0,0,.25);flex-wrap:wrap}
-  .nav .brand{font-size:1.5em;margin-right:14px}
-  .nav .tab{background:transparent;color:#fff;box-shadow:none;opacity:.75;padding:.5em .9em;border-radius:10px;text-decoration:none;font-weight:600}
-  .nav .tab.on{background:rgba(255,255,255,.16);opacity:1}
-  .nav .sp{flex:1}
-  .nav .who{font-size:.95em;opacity:.9;margin-right:6px}
-  .nav .who small{display:inline-block;background:var(--accent);color:var(--ink);border-radius:6px;padding:0 6px;margin-left:6px;font-weight:600}
   .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
   .toolbar h2{margin:0;flex:1}
   .banner{background:#fff4d6;color:#6b4e00;border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -127,20 +120,9 @@
 <body>
 
 <!-- ===================== คลังแบบทดสอบ ===================== -->
-<div class="nav" id="nav">
-  <span class="brand">Quiz<b>Live</b></span>
-  <button class="tab" data-v="vLib">📚 แบบทดสอบ</button>
-  <button class="tab" data-v="vHist">📊 ประวัติผล</button>
-  <a class="tab" href="/wheel.html">🎡 วงล้อสุ่มโชค</a>
-  <a class="tab" href="/forms.html">📝 แบบประเมิน</a>
-  <a class="tab" href="/card-host.html">🃏 Funny Card</a>
-  <button class="tab hidden" data-v="vUsers" id="tabUsers">👥 จัดการผู้ใช้</button>
-  <span class="sp"></span>
-  <span class="who" id="who"></span>
-  <button class="ghost small" id="btnPw">เปลี่ยนรหัสผ่าน</button>
-  <button class="ghost small" id="btnRc">รหัสกู้คืน</button>
-  <button class="ghost small" id="btnLogout">ออกจากระบบ</button>
-</div>
+<div class="nav" id="nav"></div>
+<script src="menu.js"></script>
+<script>document.getElementById('nav').innerHTML = qlNavHTML('lib', { lib: 'vLib', hist: 'vHist' });</script>
 <div id="vLib">
   <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
   <div class="wrap">
@@ -313,8 +295,7 @@ const SAMPLE = { title: 'ตัวอย่าง: ความรู้รอ�
 async function boot() {
   const d = await api('GET', '/api/me');
   ME = d.user;
-  $('#who').innerHTML = `${esc(ME.displayName)} (${esc(ME.username)})${ME.role === 'super' ? '<small>SUPER</small>' : ''}`;
-  $('#tabUsers').classList.toggle('hidden', ME.role !== 'super');
+  qlWho(ME);
   $('#dbWarn').classList.toggle('hidden', d.persistent);
   renderBanners();
   if (ME.mustChange) return openPw(true);
@@ -327,6 +308,7 @@ async function boot() {
   if (h === 'rc') openRc();
 }
 document.querySelectorAll('#nav .tab[data-v]').forEach(t => t.onclick = () => go(t.dataset.v));
+$('#tabUsers').onclick = () => { $('.umenu').open = false; go('vUsers'); };
 function go(v) {
   view(v);
   if (v === 'vLib') renderLib();

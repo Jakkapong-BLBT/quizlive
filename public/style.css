@@ -7,7 +7,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 html{background:var(--bg)}
-body{font-family:'Kanit',system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff;background:linear-gradient(160deg,var(--bg2),var(--bg)) no-repeat;background-size:100% 100vh;background-color:var(--bg);min-height:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:'Kanit',system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff;background:linear-gradient(160deg,var(--bg2),var(--bg)) fixed;background-color:var(--bg);min-height:100%;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font-family:inherit;font-size:inherit}
 button{cursor:pointer;border:0;border-radius:10px;padding:.7em 1.2em;font-weight:600;background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .08s,filter .15s}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
@@ -53,15 +53,25 @@ input.big:focus{border-color:var(--bg2)}
 .pop{animation:pop .45s ease both}
 
 /* ===== หน้าผู้จัด (ใช้ร่วมกัน) ===== */
-.nav{display:flex;align-items:center;gap:6px;padding:10px 22px;background:rgba(0,0,0,.25);flex-wrap:wrap}
-.nav .brand{font-size:1.5em;margin-right:14px}
-.nav .tab{background:transparent;color:#fff;box-shadow:none;opacity:.75;padding:.5em .9em;border-radius:10px;text-decoration:none;font-weight:600}
-.nav .tab:hover{opacity:1}
-.nav .tab.on{background:rgba(255,255,255,.16);opacity:1}
-.nav .tab.small{font-size:.9em;background:rgba(255,255,255,.14);opacity:1;padding:.4em .8em}
+.nav{display:flex;align-items:center;gap:8px;padding:8px 18px;background:rgba(20,8,50,.55);backdrop-filter:blur(8px);position:sticky;top:0;z-index:15;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.nav .brand{font-size:1.45em;margin-right:8px;color:#fff;text-decoration:none;white-space:nowrap}
+.nav .tabs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav .tabs::-webkit-scrollbar{display:none}
+.nav .tab{background:transparent;color:#fff;box-shadow:none;opacity:.78;padding:.45em .85em;border-radius:999px;text-decoration:none;font-weight:600;white-space:nowrap;font-size:.95em}
+.nav .tab:hover{opacity:1;background:rgba(255,255,255,.08)}
+.nav .tab.on{background:var(--accent);color:var(--ink);opacity:1}
 .nav .sp{flex:1}
-.nav .who{font-size:.95em;opacity:.9;margin-right:6px}
-.nav .who small{display:inline-block;background:var(--accent);color:var(--ink);border-radius:6px;padding:0 6px;margin-left:6px;font-weight:600}
+.umenu{position:relative;flex:none}
+.umenu summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:.35em .8em .35em .4em;font-weight:600;white-space:nowrap}
+.umenu summary::-webkit-details-marker{display:none}
+.umenu .uav{width:28px;height:28px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:.9em}
+.umenu .who{max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.udrop{position:absolute;right:0;top:calc(100% + 8px);background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.35);padding:8px;min-width:230px;display:flex;flex-direction:column;gap:2px;z-index:20}
+.udrop .uinfo{padding:8px 10px 10px;border-bottom:1px solid #eee;margin-bottom:4px;line-height:1.4}
+.udrop .uinfo small{color:var(--muted)}.udrop .uinfo .exp{color:var(--bad);font-weight:600}
+.udrop .sup{background:var(--accent);color:var(--ink);border-radius:6px;padding:0 6px;font-weight:700;font-size:.85em}
+.udrop a,.udrop button{display:block;text-align:left;background:none;box-shadow:none;color:var(--ink);padding:.55em .8em;border-radius:8px;text-decoration:none;font-weight:500;width:100%}
+.udrop a:hover,.udrop button:hover{background:#f1ecfb}.udrop .out{color:var(--bad)}
+@media(max-width:700px){.nav{padding:6px 10px}.nav .brand{font-size:1.2em}.umenu .who{display:none}}
 .wrap{max-width:1100px;margin:0 auto;padding:24px}
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
 .toolbar h2{margin:0;flex:1}

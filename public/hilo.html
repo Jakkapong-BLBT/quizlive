@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#46178f">
-<title>ไฮโล — เข้าร่วมเกม</title>
+<title>High-Low — เข้าร่วมเกม</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="hilo.css">
 <style>
@@ -111,7 +111,7 @@ const send = (ev, v) => call(ev, v, r => { if (r && r.ok === false && r.error) t
 
 function head() {
   const m = S.st && S.st.me;
-  return `<div class="top"><span class="dot ${socket.connected ? 'on' : ''}"></span><b>🎲 ${esc(m ? m.name : 'ไฮโล')}</b>${m ? `<span>💰 ${fmt(m.score)}</span><span>อันดับ ${m.rank}/${m.of}</span>` : ''}</div>`;
+  return `<div class="top"><span class="dot ${socket.connected ? 'on' : ''}"></span><b>🎲 ${esc(m ? m.name : 'High-Low')}</b>${m ? `<span>💰 ${fmt(m.score)}</span><span>อันดับ ${m.rank}/${m.of}</span>` : ''}</div>`;
 }
 function render() {
   const app = $('#app'); const a = document.activeElement, keep = a && a.id && ['pin', 'nm'].includes(a.id) ? a.id : '';
@@ -120,7 +120,7 @@ function render() {
   let b = '';
   if (S.closed) b = `<div class="box"><div style="font-size:56px">🏁</div><h2>ผู้จัดปิดห้องแล้ว</h2><p class="muted">ขอบคุณที่ร่วมสนุก!</p></div>`;
   else if (S.kicked) b = `<div class="box"><div style="font-size:56px">👋</div><h2>คุณออกจากห้องแล้ว</h2><p class="muted">ถ้าต้องการกลับเข้า ให้สแกน QR ใหม่</p></div>`;
-  else if (!S.joined) b = `<div style="text-align:center;margin:10px 0 16px"><div class="dice" style="--ds:54px">${dieH(4)}${dieH(5)}${dieH(6)}</div><h1 class="brand" style="margin:8px 0 0">ไฮ<b>โล</b></h1><div style="opacity:.85">ทอยเต๋าบนจอใหญ่ แทงในมือถือ</div></div>
+  else if (!S.joined) b = `<div style="text-align:center;margin:10px 0 16px"><div class="dice" style="--ds:54px">${dieH(4)}${dieH(5)}${dieH(6)}</div><h1 class="brand" style="margin:8px 0 0">High<b>-Low</b></h1><div style="opacity:.85">ทอยเต๋าบนจอใหญ่ แทงในมือถือ</div></div>
     <div class="box" style="text-align:left">${S.pin ? `<div style="text-align:center">PIN ห้อง <b style="font-size:1.6em;letter-spacing:3px;color:var(--bg2)">${S.pin}</b></div>` : `<label class="muted">Game PIN</label><input class="big" id="pin" type="tel" inputmode="numeric" maxlength="6" placeholder="เช่น 373897">`}
     <label class="muted">ชื่อที่จะโชว์บนจอใหญ่ (หลุดออกไป ใส่ชื่อเดิม แต้มนับต่อ)</label><input class="big" id="nm" maxlength="20" value="${esc(S.name)}" placeholder="เช่น น้าเอ" autocomplete="off">
     <button class="primary" id="go" style="font-size:1.2em;padding:.8em" ${S.busy || !socket.connected ? 'disabled' : ''}>${S.busy ? 'กำลังเข้าห้อง…' : socket.connected ? 'เข้าห้อง ▶' : 'กำลังเชื่อมต่อ…'}</button>
