@@ -147,7 +147,7 @@ function onSpot(k) {
   send('player:bet', { k, amt: S.chip });
 }
 const tno = st => 'ตาที่ ' + st.round + (st.rounds ? '/' + st.rounds : '');
-const top5 = st => st.top && st.top.length ? `<div class="top5"><div style="background:none;padding:0 4px;opacity:.85">🏆 5 อันดับแรก</div>${st.top.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${p.r || i + 1}. ${esc(p.n)}</span><b>${fmt(p.s)}</b></div>`).join('')}</div>` : '';
+const top5 = st => st.top && st.top.length ? `<div class="top5"><div style="background:none;padding:0 4px;opacity:.85">🏆 10 อันดับแรก</div>${st.top.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${p.r || i + 1}. ${esc(p.n)}</span><b>${fmt(p.s)}</b></div>`).join('')}${st.top.some(p => p.me) ? '' : `<div style="background:none;padding:0 12px;opacity:.7">⋮</div><div class="me"><span>${st.me.rank}. ${esc(st.me.name)} (คุณ)</span><b>${fmt(st.me.score)}</b></div>`}</div>` : '';
 function board(st) {
   const none = st.mode === 'none', mine = {}, d = st.phase === 'result' ? st.dice : null;
   for (const x of st.bets) mine[x.k] = (mine[x.k] || 0) + x.amt;
