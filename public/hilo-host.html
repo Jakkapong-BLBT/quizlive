@@ -17,7 +17,8 @@
   .stage{min-height:100vh;display:flex;flex-direction:column}
   .sbar{display:flex;align-items:center;gap:10px;padding:10px 22px;background:rgba(0,0,0,.28);font-weight:600;flex-wrap:wrap}
   .sbar .grow{flex:1}.sbar .pinx{font-size:1.4em;letter-spacing:2px;color:var(--accent)}
-  .smain{flex:1;padding:16px 22px}
+  .smain{flex:1;padding:10px 18px;transform-origin:top center}
+  .stage{height:100vh;overflow:hidden}.stage.scroll{height:auto;overflow:visible}
   .lobby{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:start}@media(max-width:1000px){.lobby{grid-template-columns:1fr}}
   .qrc{background:#fff;color:var(--ink);border-radius:18px;padding:18px;text-align:center}
   .qrc img{width:100%;max-width:360px;aspect-ratio:1;display:block;margin:auto}
@@ -32,23 +33,26 @@
   .rk div{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #eee}.rk div span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* โต๊ะHigh-Low */
   .lay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}@media(max-width:1150px){.lay{grid-template-columns:1fr}}
-  .felt{background:radial-gradient(ellipse at 50% 25%,#1a9a58,#0b5a32 70%,#073d22);border:12px solid #6b3f17;border-radius:34px;padding:14px 18px 18px;box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+  .felt{background:radial-gradient(ellipse at 50% 25%,#1a9a58,#0b5a32 70%,#073d22);border:10px solid #6b3f17;border-radius:30px;padding:10px 16px 12px;box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
   .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-bottom:12px}
-  .cup{text-align:center;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
-  .cup .dice{--ds:clamp(64px,7vw,104px)}
+  .cup{text-align:center;min-height:clamp(110px,15vh,150px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .cup .dice{--ds:clamp(54px,10vh,104px)}
   .cup .sumx{font-size:1.9em;font-weight:800}
   .cup .q{width:var(--ds,80px);height:var(--ds,80px);border-radius:18px;background:rgba(0,0,0,.3);display:grid;place-items:center;font-size:2.4em;font-weight:800;border:3px dashed rgba(255,255,255,.4)}
   .phase{font-size:1.4em;font-weight:800;color:var(--accent)}.clock{font-size:3.2em;font-weight:800;line-height:1}
   .stat{text-align:right;font-weight:600}.stat b{font-size:1.6em;color:var(--accent)}
   .bd{display:grid;gap:8px}
   .r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.r6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.r5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.r7{display:grid;grid-template-columns:repeat(6,1fr) 1.6fr;gap:8px}
-  .sp{position:relative;border:2px solid rgba(255,255,255,.55);border-radius:12px;padding:8px 6px;text-align:center;background:rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;transition:background .3s,transform .3s}
+  .sp{position:relative;border:2px solid rgba(255,255,255,.55);border-radius:12px;padding:5px 6px;text-align:center;background:rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:clamp(46px,6.4vh,64px);transition:background .3s,transform .3s}
   .sp .t{font-weight:800;font-size:1.25em;line-height:1.1}.sp .o{font-size:.8em;opacity:.85}.sp .a{font-size:.85em;font-weight:700;color:var(--accent);min-height:1.2em}
-  .sp.big .t{font-size:2em}.sp.big{min-height:96px}
+  .sp.big .t{font-size:clamp(1.5em,3.6vh,2em)}.sp.big{min-height:clamp(70px,9.5vh,96px)}
   .sp.hi{background:rgba(216,18,58,.45)}.sp.lo{background:rgba(19,104,206,.5)}.sp.h11{background:rgba(38,137,12,.55)}
   .sp .dice{--ds:26px;gap:4px}.sp .die{box-shadow:0 2px 0 #b9b3cc}
   .sp.win{background:var(--accent)!important;color:var(--ink);border-color:#fff;transform:scale(1.04);box-shadow:0 0 22px #ffcc00}.sp.win .a{color:var(--ink)}
   .sp.lose{opacity:.4}
+  .fair{margin-top:10px;font-size:.85em;opacity:.85;text-align:center;line-height:1.6;word-break:break-all}.fair code{background:rgba(0,0,0,.3);border-radius:6px;padding:1px 6px}
+  .srow{display:grid;grid-template-columns:52px 1fr 78px;gap:8px;align-items:center;margin-bottom:6px;font-size:.9em}.srow i{height:10px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden}.srow i b{display:block;height:100%;background:#fff}
+  .srow b.hi{background:#d8123a}.srow b.lo{background:#1368ce}.srow b.h11{background:#26890c}.srow b.tong{background:#ffcc00}
   .side{display:flex;flex-direction:column;gap:12px}
   .pane{background:rgba(0,0,0,.25);border-radius:16px;padding:12px}.pane h3{margin:0 0 8px;font-size:1.1em}
   .wl div{display:flex;justify-content:space-between;background:rgba(255,255,255,.1);border-radius:8px;padding:5px 10px;margin-bottom:5px;animation:slide .4s both}.wl b{color:var(--accent)}
@@ -79,6 +83,7 @@
         </ol>
         <table><tr><td>ต่ำ (รวม 4–10) / สูง (รวม 11–17) · ออกตองถือว่าแพ้</td><td>1 : 1</td></tr><tr><td>11 ไฮโล (รวมได้ 11 พอดี)</td><td>1 : 5</td></tr><tr><td>เต็ง (เลขที่แทง ออก 1/2/3 ลูก)</td><td>1:1 / 1:2 / 1:3</td></tr><tr><td>โต๊ด (2 เลขที่แทงออกทั้งคู่)</td><td>1 : 5</td></tr><tr><td>ตองใดก็ได้</td><td>1 : 24</td></tr><tr><td>ตองระบุเลข</td><td>1 : 150</td></tr></table>
         <p class="meta" style="margin:0"><b>โหมดทายผล (ไม่มีเดิมพัน):</b> ทาย ต่ำ/สูง ถูก +100 · 11 ไฮโล +500 · ตอง +1,000 · ทายเลขเต็ง +50 ต่อลูกที่ออก · ทายผิดไม่เสียแต้ม</p>
+        <p class="meta" style="margin:0"><b>🔒 ความยุติธรรม:</b> เต๋าสุ่มด้วยตัวสุ่มเข้ารหัสของระบบ (เหมือนที่ใช้ทำรหัสผ่าน) ทุกลูกเป็นอิสระ ไม่มีรูปแบบ ไม่ปรับตามยอดแทง ผลถูกล็อกด้วยรหัส SHA-256 ตั้งแต่เริ่มตา ตรวจสอบย้อนหลังได้</p>
         <p class="meta" style="margin:0">แต้มเป็นแต้มสมมุติเพื่อความสนุก ไม่ใช่เงินจริง</p></div>
     </div>
   </div>
@@ -165,13 +170,26 @@ function render() {
   else if (st.phase === 'final') m.innerHTML = finalHTML(st);
   else m.innerHTML = tableHTML(st);
   bind(m);
+  m.querySelectorAll('img').forEach(i => i.onload = fit);
   clearInterval(rollIv); rollIv = null;
   if (st.phase === 'roll') rollIv = setInterval(() => { const c = document.querySelector('.cup .dice'); if (c) c.innerHTML = [0, 0, 0].map(() => dieH(1 + Math.floor(Math.random() * 6))).join(''); }, 110);
   if (st.phase === 'lb') animLB(st);
   if (st.phase === 'final') confetti();
   if (st.phase !== lastPhase) { lastPhase = st.phase; window.scrollTo(0, 0); }
   tickClock();
+  fit();
 }
+// ย่อทั้งหน้าให้พอดีจอ (โดยเฉพาะตอนกดเต็มจอ) — ไม่ต้องเลื่อน ไม่ล้น
+function fit() {
+  const m = $('#main'), g = $('#gameView'); if (!m || g.classList.contains('hidden')) return;
+  m.style.zoom = 1; g.classList.remove('scroll');
+  if (innerWidth < 900) { g.classList.add('scroll'); return; } // มือถือ/จอแคบ: เลื่อนดูตามปกติ
+  const avail = innerHeight - $('.sbar').offsetHeight - 4, h = m.scrollHeight, w = m.scrollWidth;
+  const z = Math.min(1, avail / h, innerWidth / w);
+  if (z < .985) m.style.zoom = Math.max(.45, z - .01).toFixed(3);
+}
+addEventListener('resize', () => requestAnimationFrame(fit));
+document.addEventListener('fullscreenchange', () => setTimeout(fit, 150));
 function lobbyHTML(st) {
   return `<div class="lobby"><div class="qrc"><img src="/qr?text=${encodeURIComponent(joinURL())}" alt="QR เข้าห้อง High-Low"><div>Game PIN</div><div class="pin">${st.pin}</div><div class="url">${esc(joinURL())}<br>หรือเข้า ${esc(location.host)} แล้วใส่ PIN</div></div>
    <div><div class="ctl">${st.over ? '<button class="go big" data-a="newgame">🔁 เริ่มเกมใหม่ (แต้มเริ่มใหม่)</button>' : `<button class="go big" data-a="start" ${st.online ? '' : 'disabled'}>▶ เริ่มตาที่ ${st.round + 1}${st.set.rounds ? '/' + st.set.rounds : ''}</button>`}${st.round ? '<button class="ghost" data-a="csv">⬇ ดาวน์โหลดอันดับ (CSV)</button><button class="ghost" data-a="newgame">↺ รีเซ็ตแต้มทุกคน</button>' : ''}</div>
@@ -198,16 +216,19 @@ function boardHTML(st) {
 function tableHTML(st) {
   const ph = st.phase;
   let cup;
-  if (ph === 'bet') cup = `<div class="dice" style="--ds:clamp(64px,7vw,104px)">${'<span class="q">?</span>'.repeat(3)}</div><div class="phase">${st.set.betMode === 'none' ? '🎯 เปิดให้ทายผล' : '🪙 เปิดรับแทง'}</div>`;
+  if (ph === 'bet') cup = `<div class="dice" style="--ds:clamp(54px,10vh,104px)">${'<span class="q">?</span>'.repeat(3)}</div><div class="phase">${st.set.betMode === 'none' ? '🎯 เปิดให้ทายผล' : '🪙 เปิดรับแทง'}</div>`;
   else if (ph === 'roll') cup = `<div class="dice shake">${[1, 2, 3].map(dieH).join('')}</div><div class="phase">🎲 กำลังเขย่า…</div>`;
   else { const k = landKey !== st.pin + st.round; landKey = st.pin + st.round; cup = `<div class="dice ${k ? 'land' : ''}">${st.dice.map(dieH).join('')}</div><div class="sumx">รวม ${st.sum} · <span class="kb ${st.kind}">${esc(st.lab)}</span></div>`; }
   const clock = ph === 'bet' ? (st.set.dt ? `<div class="clock" data-clock>${Math.ceil(st.rem / 1000)}</div><div>วินาที</div>` : '<div style="opacity:.8">ไม่จับเวลา<br>กดเขย่าเมื่อพร้อม</div>') : ph === 'result' && st.nextIn ? `<div style="opacity:.85">ขึ้นอันดับใน <b data-next>${Math.ceil(st.nextIn / 1000)}</b> วิ</div>` : '';
   const ctl = ph === 'bet' ? `<button class="go big" data-a="roll">🎲 เขย่าเลย (ปิดรับแทง)</button><button class="ghost" data-a="cancel">⏹ ยกเลิกตานี้</button>`
     : ph === 'result' ? `<button class="go big" data-a="lb">📊 ดูอันดับ</button>` : '';
-  return `<div class="lay"><div><div class="felt"><div class="top"><div style="font-weight:700;font-size:1.2em">${rt(st)}<br><span style="opacity:.85;font-size:.8em">PIN ${st.pin}</span></div><div class="cup">${cup}</div><div class="stat">${clock}<div>${st.set.betMode === 'none' ? 'ทายแล้ว' : 'แทงแล้ว'} <b>${st.betted}</b>/${st.inRound} คน</div></div></div>${boardHTML(st)}</div><div class="ctl">${ctl}</div></div>
+  const fair = st.commit ? `<div class="fair">🔒 ผลตานี้ถูกสุ่มและล็อกไว้ก่อนเปิดรับแทง · รหัสล็อก <code>${st.commit.slice(0, 16)}…</code>${st.salt ? `<br>✅ ตรวจสอบได้: SHA-256 ของ <code>${st.dice.join('-')}|${st.salt}</code> = <code>${st.commit.slice(0, 16)}…</code> ตรงกับรหัสล็อก` : ''}</div>` : '';
+  const S2 = st.stats, pc = x => S2.n ? Math.round(x / S2.n * 100) : 0;
+  const stats = S2.n ? `<div class="pane"><h3>📈 สถิติ ${S2.n} ตา</h3>${[['hi', 'สูง', S2.hi, 48.6], ['lo', 'ต่ำ', S2.lo, 48.6], ['h11', '11', S2.h11, 12.5], ['tong', 'ตอง', S2.tong, 2.8]].map(([k, t, v, e]) => `<div class="srow"><span class="kb ${k}">${t}</span><i><b style="width:${pc(v)}%" class="${k}"></b></i><span>${v} (${pc(v)}%)</span></div>`).join('')}<div style="opacity:.7;font-size:.8em;margin-top:6px">ค่าทางทฤษฎี: สูง 48.6% · ต่ำ 48.6% · 11 = 12.5% · ตอง 2.8% ผลแต่ละตาเป็นอิสระต่อกัน</div></div>` : '';
+  return `<div class="lay"><div><div class="felt"><div class="top"><div style="font-weight:700;font-size:1.2em">${rt(st)}<br><span style="opacity:.85;font-size:.8em">PIN ${st.pin}</span></div><div class="cup">${cup}</div><div class="stat">${clock}<div>${st.set.betMode === 'none' ? 'ทายแล้ว' : 'แทงแล้ว'} <b>${st.betted}</b>/${st.inRound} คน</div></div></div>${boardHTML(st)}${fair}</div><div class="ctl">${ctl}</div></div>
     <div class="side">${ph === 'result' && st.winners.length ? `<div class="pane"><h3>💰 ได้มากสุดตานี้</h3><div class="wl">${st.winners.map(w => `<div><span>${esc(w.n)}</span><b>${sgn(w.d)}</b></div>`).join('')}</div></div>` : ''}
     <div class="pane"><h3>📜 ผลย้อนหลัง</h3>${st.hist.length ? `<div class="road">${st.hist.map(h => `<b class="${h.k}" title="ตาที่ ${h.r}: ${h.d.join('-')} รวม ${h.s}">${h.k === 'tong' ? h.d[0] + h.d[0] + h.d[0] : h.s}</b>`).join('')}</div><div style="opacity:.75;font-size:.85em;margin-top:6px"><span class="kb hi">สูง</span> <span class="kb lo">ต่ำ</span> <span class="kb h11">11</span> <span class="kb tong">ตอง</span></div>` : '<div style="opacity:.7">ยังไม่มี</div>'}</div>
-    <div class="pane"><h3>🏆 5 อันดับแรก</h3><div class="wl">${st.players.slice(0, 5).map(p => `<div><span>#${p.rank} ${esc(p.name)}</span><b>${fmt(p.score)}</b></div>`).join('')}</div></div></div></div>`;
+    ${stats}<div class="pane"><h3>🏆 5 อันดับแรก</h3><div class="wl">${st.players.slice(0, 5).map(p => `<div><span>#${p.rank} ${esc(p.name)}</span><b>${fmt(p.score)}</b></div>`).join('')}</div></div></div></div>`;
 }
 function lbHTML(st) {
   const L = st.players.slice(0, 10), Hh = 64;

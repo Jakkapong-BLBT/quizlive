@@ -187,6 +187,7 @@ function game(st) {
       : `<div class="bal"><span>แทงแล้ว <b>${fmt(st.staked)}</b></span><span>เหลือ <b>${fmt(st.me.score - st.staked)}</b></span></div>
         <div class="chipbar">${st.chips.map(c => `<button data-chip="${c}" class="${S.chip === c ? 'on' : ''}">${c >= 1000 ? (c / 1000) + 'K' : c}</button>`).join('')}</div>`}
       ${board(st)}
+      ${st.commit ? `<p class="muted" style="text-align:center;color:#fff;opacity:.6;font-size:.75em;margin:8px 0 0">🔒 ผลตานี้ล็อกแล้ว รหัส ${st.commit.slice(0, 12)}…</p>` : ''}
       ${none ? '' : `<div class="acts"><button class="ghost" data-x="undo" ${st.bets.length ? '' : 'disabled'}>↶ ย้อน</button><button class="danger" data-x="clear" ${st.bets.length ? '' : 'disabled'}>✕ ล้าง</button><button class="go" data-x="repeat" ${st.canRepeat && !st.bets.length ? '' : 'disabled'}>🔁 แทงเหมือนตาก่อน</button></div><p class="muted" style="text-align:center;color:#fff;opacity:.8">เลือกชิป แล้วแตะช่องบนกระดาน แตะซ้ำเพื่อเพิ่ม</p>`}`;
   }
   if (st.phase === 'roll') return `<div class="role"><span>🎲 ${tno(st)}</span><span>ปิดรับแทงแล้ว</span></div><div class="stage"><div class="dice shake">${[2, 4, 6].map(dieH).join('')}</div><h2 style="margin:14px 0 0">กำลังเขย่า… ดูจอใหญ่!</h2></div>${mybets(st)}`;
@@ -195,7 +196,7 @@ function game(st) {
   const r = st.delta > 0 ? 'win' : st.delta < 0 ? 'lose' : '';
   return `<div class="role"><span>🎲 ผล${tno(st)}</span><span class="kb ${st.kind}">${esc(st.lab)}</span></div>
     <div class="stage"><div class="dice ${k ? 'land' : ''}">${st.dice.map(dieH).join('')}</div><div style="font-size:1.4em;font-weight:800;margin-top:8px">รวม ${st.sum}</div></div>
-    <div class="res ${r}"><div class="t">${st.delta > 0 ? '🎉 ได้แต้ม!' : st.delta < 0 ? '😭 เสียแต้ม' : st.mode === 'none' ? '😅 ยังไม่ถูก' : '🤝 เท่าทุน'}</div><div class="d">${sgn(st.delta || 0)}</div></div>${mybets(st)}${top5(st)}`;
+    ${st.salt ? `<p class="muted" style="text-align:center;color:#fff;opacity:.6;font-size:.72em;margin:0;word-break:break-all">✅ ตรวจสอบ: SHA-256(${st.dice.join('-')}|${st.salt}) = ${st.commit.slice(0, 12)}…</p>` : ''}<div class="res ${r}"><div class="t">${st.delta > 0 ? '🎉 ได้แต้ม!' : st.delta < 0 ? '😭 เสียแต้ม' : st.mode === 'none' ? '😅 ยังไม่ถูก' : '🤝 เท่าทุน'}</div><div class="d">${sgn(st.delta || 0)}</div></div>${mybets(st)}${top5(st)}`;
 }
 render();
 </script>
