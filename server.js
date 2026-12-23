@@ -269,9 +269,12 @@ app.delete('/api/games/:id', needAuth(), wrap(async (req, res) => {
 /* ---------- วงล้อสุ่มโชค + แบบประเมิน ---------- */
 require('./features')(app, db, needAuth, wrap);
 
+/* ---------- Funny Card (ป๊อกเด้งออนไลน์) ---------- */
+const CARD = require('./cards')({ app, io, userFromCookie: c => db.userFromToken(readCookie(c, COOKIE)), pinTaken: p => games.has(p) });
+
 /* ---------- หน้าเว็บ: หน้าผู้จัดต้องล็อกอินก่อน ---------- */
 const noCache = res => res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-for (const page of ['host', 'wheel', 'forms']) {
+for (const page of ['host', 'wheel', 'forms', 'card-host']) {
   app.get(['/' + page, '/' + page + '.html'], wrap(async (req, res) => {
     if (!(await currentUser(req))) return res.redirect('/login.html');
     noCache(res); res.sendFile(path.join(__dirname, 'public', page + '.html'));
@@ -294,7 +297,7 @@ const games = new Map();
 
 function newPin() {
   let pin;
-  do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (games.has(pin));
+  do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (games.has(pin) || CARD.rooms.has(pin));
   return pin;
 }
 const token = () => crypto.randomBytes(16).toString('hex');

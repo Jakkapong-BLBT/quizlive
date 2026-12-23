@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#46178f">
+<title>Funny Card — เข้าร่วมเกม</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="card.css">
+<style>
+  body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;min-height:100dvh}
+  .app{max-width:480px;margin:0 auto;padding:12px 14px 40px}
+  .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.28);border-radius:14px;padding:10px 14px;font-weight:600;margin-bottom:12px}
+  .top b{flex:1;font-size:1.15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .dot{width:11px;height:11px;border-radius:50%;background:var(--bad)}.top .dot.on{background:#3ddc6a}
+  .box{background:#fff;color:var(--ink);border-radius:18px;padding:20px 18px;text-align:center;display:grid;gap:12px}
+  .box h2{margin:0}.muted{color:var(--muted);font-size:.92em}
+  .box .big{text-align:center}
+  .role{text-align:center;font-weight:700;font-size:1.1em;background:rgba(255,255,255,.14);border-radius:12px;padding:10px;margin-bottom:10px}
+  .hand{display:flex;justify-content:center;gap:8px;margin:12px 0;--cw:min(27vw,118px);perspective:800px}
+  .hand.sm{--cw:54px;gap:4px;margin:6px 0}
+  .hand button{padding:0;background:none;box-shadow:none;border-radius:0}
+  .ev{text-align:center;font-size:1.7em;font-weight:800;color:var(--accent)}
+  .hint{text-align:center;opacity:.85;font-size:.95em}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .btns button{min-height:86px;font-size:1.5em;color:#fff}
+  .btns .draw{background:var(--ok)}.btns .stand{background:var(--bad)}
+  .bets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .bets button{min-height:78px;font-size:1.8em}.bets button.on{background:var(--accent)}
+  .clk{text-align:center;font-weight:700;margin:6px 0}.clk b{font-size:1.7em;color:var(--accent)}
+  .wait{text-align:center;font-size:1.25em;font-weight:700;background:rgba(255,255,255,.14);border-radius:14px;padding:16px;margin-top:10px}
+  .res{text-align:center;border-radius:18px;padding:16px;background:#666}.res.win{background:var(--ok)}.res.lose{background:var(--bad)}
+  .res .t{font-size:2.3em;font-weight:800}.res .d{font-size:2em;font-weight:800}
+  .dbox{text-align:center;background:rgba(255,255,255,.12);border-radius:14px;padding:10px;margin-top:10px}
+  .top5{margin-top:14px;display:grid;gap:6px}
+  .top5 div{display:flex;justify-content:space-between;background:rgba(255,255,255,.12);border-radius:10px;padding:7px 12px}
+  .top5 .me{background:var(--accent);color:var(--ink);font-weight:700}
+  .errbox{background:#ffe3e7;color:#b0102b;border-radius:8px;padding:10px;font-weight:600}
+  .spin{font-size:56px;animation:pop .8s infinite alternate}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="common.js"></script>
+<script>
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const SUIT = ['♠', '♥', '♦', '♣'], RK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const sgn = v => v > 0 ? '+' + fmt(v) : v < 0 ? '−' + fmt(-v) : '±0';
+const cardH = (c, up = true, cls = '') => up && c ? `<span class="pc ${c.s === 1 || c.s === 2 ? 'red' : ''} ${cls}"><b>${RK[c.r]}</b><i>${SUIT[c.s]}</i></span>` : `<span class="pc back ${cls}"></span>`;
+const qs = new URLSearchParams(location.search);
+const S = { pin: (qs.get('pin') || '').replace(/\D/g, '').slice(0, 6), name: qs.get('name') || store.get('fc_name') || '', pid: '', joined: false, err: '', st: null, seen: {}, seenKey: '', flip: -1, lastN: 0, end: 0, kicked: false, closed: false, busy: false };
+S.pid = S.pin ? store.get('fc_pid_' + S.pin) || '' : '';
+const socket = io('/card', { tryAllTransports: true, reconnectionDelayMax: 3000 });
+function call(ev, data, cb) {
+  if (!socket.connected) return cb({ ok: false, error: 'กำลังเชื่อมต่อเซิร์ฟเวอร์… รอสักครู่แล้วกดใหม่' });
+  socket.timeout(8000).emit(ev, data, (err, res) => cb(err ? { ok: false, error: 'เซิร์ฟเวอร์ไม่ตอบสนอง ลองกดอีกครั้ง' } : res));
+}
+socket.on('connect', () => {
+  if (S.pid && S.pin) call('player:join', { pin: S.pin, playerId: S.pid }, r => { if (r.ok && !r.needName) { S.joined = true; S.name = r.name; } else { S.pid = ''; S.joined = false; } render(); });
+  else if (S.pin && qs.get('name') && !S.auto) { S.auto = true; render(); join(); }
+  else render();
+});
+socket.on('disconnect', render);
+socket.on('player:state', st => {
+  syncClock(st.now);
+  const key = st.round + ':' + st.table;
+  if (key !== S.seenKey) { S.seenKey = key; S.seen = {}; S.lastN = 0; }
+  const n = (st.hand || []).length;
+  if (n > S.lastN) try { navigator.vibrate && navigator.vibrate(40); } catch {}
+  S.lastN = n;
+  if (st.tph === 'show' && (!S.st || S.st.tph !== 'show')) { (st.hand || []).forEach((_, i) => S.seen[i] = 1); try { navigator.vibrate && navigator.vibrate(st.res === 'win' ? [60, 40, 60] : 120); } catch {} }
+  S.end = st.rem ? Date.now() + st.rem : 0;
+  S.st = st; S.joined = true; render();
+});
+socket.on('player:kicked', () => { S.kicked = true; S.st = null; render(); });
+socket.on('player:closed', () => { S.closed = true; S.st = null; render(); });
+setInterval(() => { const k = $('#clk'); if (k) k.textContent = Math.max(0, Math.ceil((S.end - Date.now()) / 1000)); }, 250);
+
+function join() {
+  const pin = ($('#pin') ? $('#pin').value : S.pin).replace(/\D/g, ''), name = (($('#nm') || {}).value || S.name || '').trim();
+  if (pin.length !== 6) { S.err = 'กรุณาใส่ PIN ให้ครบ 6 หลัก (ดูบนจอใหญ่)'; return render(); }
+  if (!name) { S.err = 'กรุณาใส่ชื่อของคุณ'; return render(); }
+  S.busy = true; S.err = ''; render();
+  call('player:join', { pin, name }, r => {
+    S.busy = false;
+    if (!r.ok) { S.err = r.error; return render(); }
+    if (r.needName) { S.err = 'กรุณาใส่ชื่อของคุณ'; return render(); }
+    S.pin = pin; S.pid = r.playerId; S.name = r.name; S.joined = true;
+    store.set('fc_pid_' + pin, r.playerId); store.set('fc_name', r.name);
+    render();
+  });
+}
+const send = (ev, v) => socket.emit(ev, v);
+
+function head() {
+  const m = S.st && S.st.me;
+  return `<div class="top"><span class="dot ${socket.connected ? 'on' : ''}"></span><b>🃏 ${esc(m ? m.name : 'Funny Card')}</b>${m ? `<span>💰 ${fmt(m.score)}</span><span>อันดับ ${m.rank}/${m.of}</span>` : ''}${S.st && S.st.table ? `<span>โต๊ะ ${S.st.table}</span>` : ''}</div>`;
+}
+function render() {
+  const app = $('#app'); const a = document.activeElement, keep = a && a.id && ['pin', 'nm'].includes(a.id) ? a.id : '';
+  let b = '';
+  if (S.closed) b = `<div class="box"><div style="font-size:56px">🏁</div><h2>ผู้จัดปิดห้องแล้ว</h2><p class="muted">ขอบคุณที่ร่วมสนุกกับ Funny Card!</p></div>`;
+  else if (S.kicked) b = `<div class="box"><div style="font-size:56px">👋</div><h2>คุณออกจากห้องแล้ว</h2><p class="muted">ผู้จัดนำคุณออกจากห้อง ถ้าต้องการกลับเข้า ให้สแกน QR ใหม่</p></div>`;
+  else if (!S.joined) b = `<div style="text-align:center;margin:10px 0 16px"><div style="font-size:64px">🃏</div><h1 class="brand" style="margin:0">Funny<b>Card</b></h1><div style="opacity:.85">ป๊อกเด้งออนไลน์</div></div>
+    <div class="box" style="text-align:left">${S.pin ? `<div style="text-align:center">PIN ห้อง <b style="font-size:1.6em;letter-spacing:3px;color:var(--bg2)">${S.pin}</b></div>` : `<label class="muted">Game PIN</label><input class="big" id="pin" type="tel" inputmode="numeric" maxlength="6" placeholder="เช่น 373897">`}
+    <label class="muted">ชื่อที่จะโชว์บนจอใหญ่</label><input class="big" id="nm" maxlength="20" value="${esc(S.name)}" placeholder="เช่น น้าเอ" autocomplete="off">
+    <button class="primary" id="go" style="font-size:1.2em;padding:.8em" ${S.busy || !socket.connected ? 'disabled' : ''}>${S.busy ? 'กำลังเข้าห้อง…' : socket.connected ? 'เข้าห้อง ▶' : 'กำลังเชื่อมต่อ…'}</button>
+    ${S.err ? `<div class="errbox">${esc(S.err)}</div>` : ''}<p class="muted" style="margin:0">แต้มในเกมเป็นแต้มสมมุติเพื่อความสนุก ไม่ใช่เงินจริง</p></div>`;
+  else if (!S.st || !socket.connected) b = `<div class="box"><div class="spin">🃏</div><h2>${socket.connected ? 'กำลังโหลด…' : 'การเชื่อมต่อหลุด'}</h2><p class="muted">${socket.connected ? '' : 'กำลังเชื่อมต่อใหม่อัตโนมัติ แต้มของคุณไม่หาย'}</p></div>`;
+  else b = game(S.st);
+  app.innerHTML = head() + b; S.flip = -1;
+  if ($('#go')) $('#go').onclick = join;
+  for (const id of ['pin', 'nm']) { const e = $('#' + id); if (e) e.onkeydown = ev => { if (ev.key === 'Enter') join(); }; }
+  if (keep && $('#' + keep)) $('#' + keep).focus();
+  app.querySelectorAll('[data-f]').forEach(el => el.onclick = () => { const i = +el.dataset.f; if (S.seen[i]) return; S.seen[i] = 1; S.flip = i; render(); });
+  app.querySelectorAll('[data-bet]').forEach(el => el.onclick = () => send('player:bet', +el.dataset.bet));
+  app.querySelectorAll('[data-act]').forEach(el => el.onclick = () => { el.disabled = true; send(S.st.isD ? 'player:dact' : 'player:act', el.dataset.act); });
+}
+function hand(st) {
+  const h = st.hand || [], all = st.tph === 'show';
+  const up = i => !!(all || S.seen[i]);
+  return `<div class="hand">${h.map((c, i) => `<button data-f="${i}" aria-label="${up(i) ? RK[c.r] + SUIT[c.s] : 'แตะเพื่อเปิดไพ่ใบที่ ' + (i + 1)}">${cardH(c, up(i), S.flip === i ? 'flip' : '')}</button>`).join('')}</div>
+    ${h.length && h.every((_, i) => up(i)) && st.ev ? `<div class="ev">${esc(st.ev.lab)}</div>` : h.length ? '<div class="hint">👆 แตะไพ่เพื่อเปิดดู (แอบดูคนเดียวนะ)</div>' : ''}`;
+}
+const clk = st => st.rem ? `<div class="clk">⏱ <b id="clk">${Math.ceil(st.rem / 1000)}</b> วิ</div>` : '';
+const top5 = st => st.top && st.top.length ? `<div class="top5"><div style="background:none;padding:0 4px;opacity:.85">🏆 5 อันดับแรก</div>${st.top.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${i + 1}. ${esc(p.n)}</span><b>${fmt(p.s)}</b></div>`).join('')}</div>` : '';
+function game(st) {
+  if (st.phase === 'lb') return `<div class="box"><div style="font-size:52px">🏆</div><h2>ดูอันดับบนจอใหญ่!</h2><p style="font-size:1.3em;margin:0">คุณอยู่อันดับ <b>${st.me.rank}</b> จาก ${st.me.of} คน</p><p style="font-size:1.4em;margin:0">💰 ${fmt(st.me.score)}</p></div>${top5(st)}`;
+  if (st.phase === 'lobby' || st.tph === 'idle' || (!st.inR && !st.isD)) {
+    const lobby = st.phase === 'lobby';
+    return `<div class="box"><div style="font-size:54px">${lobby ? '✅' : '⏳'}</div><h2>${lobby ? 'เข้าห้องแล้ว!' : 'รอรอบถัดไปนะ'}</h2><p style="margin:0">${lobby ? 'ดูจอใหญ่ รอผู้จัดเริ่มรอบ' : 'รอบนี้เริ่มไปแล้ว รอบหน้าได้เล่นแน่นอน'}</p>${st.table ? `<p class="muted" style="margin:0">คุณอยู่โต๊ะ ${st.table}</p>` : ''}</div>${top5(st)}`;
+  }
+  if (st.tph === 'show') {
+    const r = st.res;
+    return `<div class="res ${r}"><div class="t">${st.isD ? '👑 ' : ''}${r === 'win' ? '🎉 ชนะ!' : r === 'lose' ? '😭 แพ้' : '🤝 เสมอ'}</div><div class="d">${sgn(st.delta || 0)}</div>${st.isD ? '<div>ผลรวมเจ้ามือรอบนี้</div>' : ''}</div>${hand(st)}
+      ${st.dh && !st.isD ? `<div class="dbox"><div class="muted" style="color:#fff;opacity:.8">ไพ่เจ้ามือ (${esc(st.dn)})</div><div class="hand sm">${st.dh.map(c => cardH(c)).join('')}</div><div>${esc(st.dev.lab)}</div></div>` : ''}${top5(st)}`;
+  }
+  if (st.isD) {
+    const my = st.tph === 'dealer' && st.canAct;
+    return `<div class="role">👑 คุณเป็นเจ้ามือโต๊ะ ${st.table} รอบนี้</div>${st.hand && st.hand.length ? hand(st) : ''}
+      ${my ? `${clk(st)}<div class="btns"><button class="draw" data-act="draw">🃏 ขอไพ่</button><button class="stand" data-act="stand">✋ ไม่ขอ</button></div>`
+      : `<div class="wait">${st.tph === 'bet' ? '⏳ รอผู้เล่นวางเดิมพัน…' : st.tph === 'play' ? (st.act === 'pok' ? '🔥 คุณป๊อก! เปิดไพ่ทันที' : '⏳ รอผู้เล่นตัดสินใจ…') : '✅ เลือกแล้ว รอเปิดไพ่'}</div>`}`;
+  }
+  if (st.tph === 'bet') return `<div class="role">🪙 วางเดิมพันรอบที่ ${st.round} · โต๊ะ ${st.table}</div>${clk(st)}
+    <div class="bets">${st.bets.map(v => `<button data-bet="${v}" class="${st.bt && st.bet === v ? 'on' : ''}">${fmt(v)}</button>`).join('')}</div>
+    <p class="hint">${st.bt ? `✅ วาง ${fmt(st.bet)} แล้ว เปลี่ยนได้จนกว่าจะแจกไพ่` : 'เลือกจำนวนแต้มที่จะลง'}</p>`;
+  const w = st.act === 'pok' ? '🔥 ป๊อก! รอเปิดไพ่' : st.act === 'draw' ? '🃏 ขอไพ่แล้ว รอเจ้ามือ…' : st.act === 'stand' ? '✋ ไม่ขอ รอเจ้ามือ…' : '';
+  return `<div class="role">เดิมพัน 🪙 ${fmt(st.bet)} · เจ้ามือ ${esc(st.dn)}</div>${hand(st)}
+    ${st.canAct ? `${clk(st)}<div class="btns"><button class="draw" data-act="draw">🃏 ขอไพ่</button><button class="stand" data-act="stand">✋ ไม่ขอ</button></div>`
+    : `<div class="wait">${w || (st.tph === 'dealer' ? '⏳ รอเจ้ามือตัดสินใจ…' : '⏳ รอสักครู่…')}</div>`}`;
+}
+render();
+</script>
+</body>
+</html>

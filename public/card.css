@@ -1,0 +1,8 @@
+/* Funny Card — ใช้ร่วมกันระหว่างหน้าผู้จัดและหน้าผู้เล่น */
+.pc{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;width:var(--cw,64px);aspect-ratio:5/7;background:#fff;color:#16121f;border-radius:calc(var(--cw,64px)*.12);box-shadow:0 3px 10px rgba(0,0,0,.4);font:700 calc(var(--cw,64px)*.4)/1 'Kanit',system-ui,sans-serif;flex:none;margin:0 1px}
+.pc i{font-style:normal;font-size:.95em;margin-top:.1em}.pc.red{color:#d8123a}
+.pc.back{background:repeating-linear-gradient(45deg,#7b3fe4 0 5px,#4d1ca8 5px 10px);border:calc(var(--cw,64px)*.06) solid #fff}
+.pc.nw{animation:pcIn .4s backwards}.pc.flip{animation:pcFlip .45s}
+@keyframes pcIn{from{transform:translate(0,-60px) rotate(-20deg);opacity:0}}
+@keyframes pcFlip{from{transform:rotateY(90deg)}}
+@media (prefers-reduced-motion:reduce){.pc.nw,.pc.flip{animation:none}}
