@@ -34,6 +34,7 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
     if (key[0] === 'p') { const a = +key[1], b = +key[2]; return d.includes(a) && d.includes(b) ? 5 : 0; }
     return 0;
   }
+  const newStats = () => ({ n: 0, hi: 0, lo: 0, h11: 0, tong: 0, f: [0, 0, 0, 0, 0, 0] });
   const label = d => triple(d) ? 'ตอง ' + d[0] : sumOf(d) === 11 ? '11 ไฮโล' : sumOf(d) >= 11 ? 'สูง' : 'ต่ำ';
   const kind = d => triple(d) ? 'tong' : sumOf(d) === 11 ? 'h11' : sumOf(d) >= 11 ? 'hi' : 'lo';
 
@@ -66,7 +67,12 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
     if (isFinal(room)) return { ok: false, error: 'ครบจำนวนตาแล้ว กด “เริ่มเกมใหม่” หรือเพิ่มจำนวนตาในตั้งค่า' };
     if (![...room.players.values()].some(p => p.connected)) return { ok: false, error: 'ยังไม่มีผู้เล่นออนไลน์ ให้ผู้เล่นสแกน QR เข้าห้องก่อน' };
     clearT(room);
-    room.round++; room.phase = 'bet'; room.dice = null; room.prevRank = ranked(room).map(p => p.id); room.winners = [];
+    room.round++; room.phase = 'bet'; room.dice = null;
+    // สุ่มผลด้วย CSPRNG ของระบบ (crypto) ตั้งแต่เริ่มตา แล้วล็อกด้วยรหัส SHA-256 ให้ทุกคนเห็นก่อนแทง
+    // → ผลถูกกำหนดก่อนมีคนแทง แก้ไขภายหลังไม่ได้ และตรวจสอบย้อนหลังได้ (commit–reveal)
+    room.pending = [1, 2, 3].map(() => crypto.randomInt(1, 7));
+    room.salt = crypto.randomBytes(16).toString('hex');
+    room.commit = crypto.createHash('sha256').update(room.pending.join('-') + '|' + room.salt).digest('hex'); room.prevRank = ranked(room).map(p => p.id); room.winners = [];
     for (const p of room.players.values()) { p.bets = []; p.pick = null; p.delta = null; p.inR = true; }
     if (room.set.dt) { room.endAt = Date.now() + room.set.dt * 1000; room.betT = setTimeout(() => roll(room), room.set.dt * 1000); }
     touch(room, true);
@@ -76,7 +82,6 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
     if (room.phase !== 'bet') return;
     clearT(room);
     room.phase = 'roll';
-    room.pending = [1, 2, 3].map(() => crypto.randomInt(1, 7)); // สุ่มบนเซิร์ฟเวอร์ ไม่ส่งให้ใครจนกว่าจะเปิด
     room.rollT = setTimeout(() => settle(room), ROLL_MS);
     touch(room, true);
   }
@@ -101,7 +106,8 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
       if (won && delta > 0) p.wins++;
     }
     room.winners = [...room.players.values()].filter(p => p.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5).map(p => ({ n: p.name, d: p.delta }));
-    room.hist.unshift({ d, s: sumOf(d), k: kind(d), r: room.round }); room.hist.length = Math.min(room.hist.length, 40);
+    room.hist.unshift({ d, s: sumOf(d), k: kind(d), r: room.round, salt: room.salt, commit: room.commit });
+    room.stats[kind(d)]++; room.stats.n++; for (const x of d) room.stats.f[x - 1]++; room.hist.length = Math.min(room.hist.length, 40);
     if (triple(d)) feed(room, `🎲 ตอง ${d[0]}! ตาที่ ${room.round}`);
     if (room.winners[0]) feed(room, `💰 ${room.winners[0].n} ได้ +${room.winners[0].d.toLocaleString('th-TH')} ตาที่ ${room.round}`);
     room.phase = 'result';
@@ -123,7 +129,7 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
   function resetScores(room) {
     clearT(room);
     for (const p of room.players.values()) { p.score = room.set.betMode === 'none' ? 0 : room.set.start; p.wins = 0; p.bets = []; p.lastBets = []; p.pick = null; p.delta = null; p.inR = false; p.played = 0; }
-    room.round = 0; room.hist = []; room.feed = []; room.prevRank = []; room.winners = []; room.dice = null; room.phase = 'lobby'; touch(room, true);
+    room.round = 0; room.hist = []; room.stats = newStats(); room.feed = []; room.prevRank = []; room.winners = []; room.dice = null; room.phase = 'lobby'; touch(room, true);
   }
   function feed(room, msg) { room.feed.unshift({ t: Date.now(), msg }); room.feed.length = Math.min(room.feed.length, 20); }
 
@@ -150,7 +156,8 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
       dice: room.phase === 'result' || room.phase === 'lb' || room.phase === 'final' ? room.dice : null,
       lab: room.dice ? label(room.dice) : '', kind: room.dice ? kind(room.dice) : '', sum: room.dice ? sumOf(room.dice) : 0,
       totals: boardTotals(room), betted: inR.filter(p => p.bets.length || p.pick).length, inRound: inR.length,
-      hist: room.hist.slice(0, 24), winners: room.winners, feed: room.feed.slice(0, 8),
+      hist: room.hist.slice(0, 24), stats: room.stats, commit: room.phase === 'lobby' ? '' : room.commit,
+      salt: room.dice && room.phase !== 'bet' && room.phase !== 'roll' ? room.salt : '', winners: room.winners, feed: room.feed.slice(0, 8),
       online: on.length,
       players: ranked(room).map(p => ({ id: p.id, name: p.name, score: p.score, wins: p.wins, on: p.connected, rank: rk[p.id], last: p.delta, prev: room.prevRank.indexOf(p.id), bet: room.set.betMode === 'none' ? (p.pick ? 1 : 0) : staked(p) })),
     };
@@ -164,7 +171,7 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
       bets: p.bets.map(b => ({ k: b.k, amt: b.amt, win: show ? b.win : undefined })), staked: staked(p), pick: p.pick,
       canRepeat: !!(p.lastBets && p.lastBets.length), delta: show ? p.delta : null,
       dice: show ? room.dice : null, lab: show && room.dice ? label(room.dice) : '', kind: show && room.dice ? kind(room.dice) : '', sum: show && room.dice ? sumOf(room.dice) : 0,
-      hist: room.hist.slice(0, 10).map(h => h.k),
+      hist: room.hist.slice(0, 10).map(h => h.k), commit: room.phase === 'lobby' ? '' : room.commit, salt: show ? room.salt : '',
       top: ranked(room).slice(0, 5).map(x => ({ n: x.name, s: x.score, r: rk[x.id], me: x.id === p.id })),
     };
   }
@@ -202,7 +209,7 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
         room = {
           pin, hostToken: token(), hostSocket: socket.id, ownerId: user.id, set: cleanSet(data?.set || {}),
           players: new Map(), names: new Set(), phase: 'lobby', round: 0, locked: false, dice: null, pending: null,
-          hist: [], feed: [], winners: [], prevRank: [], endAt: 0, nextAt: 0, dirty: new Set(), dirtyAll: false, flushT: null, createdAt: Date.now(),
+          hist: [], stats: newStats(), commit: '', salt: '', feed: [], winners: [], prevRank: [], endAt: 0, nextAt: 0, dirty: new Set(), dirtyAll: false, flushT: null, createdAt: Date.now(),
         };
         rooms.set(pin, room); role = 'host';
         ack?.({ ok: true, pin, hostToken: room.hostToken });
