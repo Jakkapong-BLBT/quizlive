@@ -159,7 +159,14 @@ function joinGame() {
   $('#btnPin').disabled = true; $('#btnPin').textContent = 'กำลังเข้าเกม…';
   call('player:join', { pin, name }, res => {
     $('#btnPin').disabled = false; $('#btnPin').textContent = 'เข้าเกม!';
-    if (!res.ok) return setErr(res.error + (/ไม่พบเกม/.test(res.error) ? ' — ห้องนี้อาจถูกปิดไปแล้ว ให้ผู้จัดสร้างห้องใหม่แล้วสแกน QR ใหม่' : ''));
+    if (!res.ok && /ไม่พบเกม/.test(res.error)) {
+      // PIN นี้อาจเป็นห้อง Funny Card → พาไปหน้าเกมไพ่
+      return fetch('/api/card/exists/' + pin).then(r => r.json()).then(d => {
+        if (d.ok) location.href = '/card.html?pin=' + pin + '&name=' + encodeURIComponent(name);
+        else setErr(res.error + ' — ห้องนี้อาจถูกปิดไปแล้ว ให้ผู้จัดสร้างห้องใหม่แล้วสแกน QR ใหม่');
+      }).catch(() => setErr(res.error));
+    }
+    if (!res.ok) return setErr(res.error);
     if (res.needName) return setErr('กรุณาใส่ชื่อของคุณ');
     session = { pin, playerId: res.playerId };
     store.set('ql_session', JSON.stringify(session));
