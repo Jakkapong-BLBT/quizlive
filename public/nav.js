@@ -32,6 +32,7 @@ async function bootNav(active) {
     ['wheel', '🎡 วงล้อสุ่มโชค', '/wheel.html'],
     ['forms', '📝 แบบประเมิน', '/forms.html'],
     ['card', '🃏 Funny Card', '/card-host.html'],
+    ['hilo', '🎲 ไฮโล', '/hilo-host.html'],
     ...(ME.role === 'super' ? [['users', '👥 จัดการผู้ใช้', '/host.html#users']] : []),
   ];
   $('#nav').innerHTML = `<span class="brand">Quiz<b>Live</b></span>

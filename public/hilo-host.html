@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuizLive — ไฮโล</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="hilo.css">
+<style>
+  .setup{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}@media(max-width:900px){.setup{grid-template-columns:1fr}}
+  .setup .card{display:flex;flex-direction:column;gap:12px}
+  .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chk{display:flex;gap:8px;align-items:center;color:var(--ink)}.chk input{width:18px;height:18px}
+  .rules{color:var(--ink);line-height:1.6}.rules li{margin-bottom:4px}.rules table{border-collapse:collapse;width:100%;font-size:.95em}.rules td{border-bottom:1px solid #eee;padding:3px 4px}.rules td:last-child{text-align:right;font-weight:700}
+  .stage{min-height:100vh;display:flex;flex-direction:column}
+  .sbar{display:flex;align-items:center;gap:10px;padding:10px 22px;background:rgba(0,0,0,.28);font-weight:600;flex-wrap:wrap}
+  .sbar .grow{flex:1}.sbar .pinx{font-size:1.4em;letter-spacing:2px;color:var(--accent)}
+  .smain{flex:1;padding:16px 22px}
+  .lobby{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:start}@media(max-width:1000px){.lobby{grid-template-columns:1fr}}
+  .qrc{background:#fff;color:var(--ink);border-radius:18px;padding:18px;text-align:center}
+  .qrc img{width:100%;max-width:360px;aspect-ratio:1;display:block;margin:auto}
+  .qrc .pin{font-size:3.4em;font-weight:800;letter-spacing:6px;color:var(--bg2);line-height:1.1}
+  .qrc .url{color:var(--muted);word-break:break-all;font-size:.95em}
+  .ctl{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;align-items:center}
+  .ctl .big{font-size:1.25em;padding:.75em 1.5em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:#fff;color:var(--ink);border-radius:20px;padding:4px 12px;font-weight:600;box-shadow:none;font-size:.95em;animation:pop .35s ease both}.chip.off{opacity:.45}
+  .tgrp{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px;margin-bottom:10px}.tgrp h4{margin:0 0 8px}
+  .rk{background:#fff;color:var(--ink);border-radius:14px;padding:10px 14px;max-height:60vh;overflow:auto}
+  .rk div{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #eee}.rk div span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* โต๊ะไฮโล */
+  .lay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}@media(max-width:1150px){.lay{grid-template-columns:1fr}}
+  .felt{background:radial-gradient(ellipse at 50% 25%,#1a9a58,#0b5a32 70%,#073d22);border:12px solid #6b3f17;border-radius:34px;padding:14px 18px 18px;box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+  .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-bottom:12px}
+  .cup{text-align:center;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .cup .dice{--ds:clamp(64px,7vw,104px)}
+  .cup .sumx{font-size:1.9em;font-weight:800}
+  .cup .q{width:var(--ds,80px);height:var(--ds,80px);border-radius:18px;background:rgba(0,0,0,.3);display:grid;place-items:center;font-size:2.4em;font-weight:800;border:3px dashed rgba(255,255,255,.4)}
+  .phase{font-size:1.4em;font-weight:800;color:var(--accent)}.clock{font-size:3.2em;font-weight:800;line-height:1}
+  .stat{text-align:right;font-weight:600}.stat b{font-size:1.6em;color:var(--accent)}
+  .bd{display:grid;gap:8px}
+  .r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.r6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.r5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.r7{display:grid;grid-template-columns:repeat(6,1fr) 1.6fr;gap:8px}
+  .sp{position:relative;border:2px solid rgba(255,255,255,.55);border-radius:12px;padding:8px 6px;text-align:center;background:rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;transition:background .3s,transform .3s}
+  .sp .t{font-weight:800;font-size:1.25em;line-height:1.1}.sp .o{font-size:.8em;opacity:.85}.sp .a{font-size:.85em;font-weight:700;color:var(--accent);min-height:1.2em}
+  .sp.big .t{font-size:2em}.sp.big{min-height:96px}
+  .sp.hi{background:rgba(216,18,58,.45)}.sp.lo{background:rgba(19,104,206,.5)}.sp.h11{background:rgba(38,137,12,.55)}
+  .sp .dice{--ds:26px;gap:4px}.sp .die{box-shadow:0 2px 0 #b9b3cc}
+  .sp.win{background:var(--accent)!important;color:var(--ink);border-color:#fff;transform:scale(1.04);box-shadow:0 0 22px #ffcc00}.sp.win .a{color:var(--ink)}
+  .sp.lose{opacity:.4}
+  .side{display:flex;flex-direction:column;gap:12px}
+  .pane{background:rgba(0,0,0,.25);border-radius:16px;padding:12px}.pane h3{margin:0 0 8px;font-size:1.1em}
+  .wl div{display:flex;justify-content:space-between;background:rgba(255,255,255,.1);border-radius:8px;padding:5px 10px;margin-bottom:5px;animation:slide .4s both}.wl b{color:var(--accent)}
+  .lbw{position:relative;max-width:760px;margin:10px auto}
+  .lbr{text-align:left;position:absolute;left:0;right:0;height:56px;display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);border-radius:12px;padding:0 18px;font-weight:700;font-size:1.3em;transition:top 1s cubic-bezier(.3,1.3,.5,1)}
+  .lbr.t1{background:var(--accent)}.lbr b{min-width:2.2em}.lbr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lbr em,.lbr small{font-style:normal;font-size:.7em}.up{color:#1f8a1f}.dn{color:#c51230}.lbr strong{min-width:4em;text-align:right}
+  .podium{display:grid;grid-template-columns:repeat(3,minmax(0,220px));justify-content:center;align-items:end;gap:14px;margin:26px auto 0}
+  .pod{display:flex;flex-direction:column;align-items:center;gap:6px;animation:pop .6s both}.pod.p1{animation-delay:.9s}.pod.p2{animation-delay:.5s}.pod.p3{animation-delay:.2s}
+  .pod .pn{font-size:1.5em;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pod .ps{font-size:1.2em;color:var(--accent);font-weight:700}
+  .pod .pb{width:100%;background:#fff;color:var(--ink);border-radius:14px 14px 0 0;display:grid;place-items:center;font-size:3em}
+  .pod.p1 .pb{height:210px;background:var(--accent)}.pod.p2 .pb{height:150px}.pod.p3 .pb{height:110px}
+</style>
+</head>
+<body>
+<div id="setupView">
+  <div class="nav" id="nav"></div>
+  <div class="wrap">
+    <div class="toolbar"><h2>🎲 ไฮโล — ทอยเต๋าบนจอใหญ่ แทงผ่านมือถือ</h2></div>
+    <div class="setup">
+      <div class="card" id="setForm"></div>
+      <div class="card rules"><h3 style="margin:0">📖 วิธีเล่น</h3>
+        <ol style="margin:0;padding-left:1.2em">
+          <li>กด <b>เปิดห้อง</b> แล้วฉายหน้านี้ขึ้นจอใหญ่ ผู้เล่นสแกน QR ใส่ชื่อ เข้าห้อง</li>
+          <li>กด <b>เริ่มตา</b> ผู้เล่นวางเดิมพันหรือทายผลในมือถือ ภายในเวลาที่ตั้งไว้</li>
+          <li>หมดเวลา (หรือกด <b>เขย่าเลย</b>) ระบบเขย่าเต๋า 3 ลูกบนจอ แล้วเปิดผล จ่ายแต้มอัตโนมัติ</li>
+          <li>จบแต่ละตาขึ้นอันดับ ครบจำนวนตาขึ้นโพเดียมอันดับสุดท้าย</li>
+        </ol>
+        <table><tr><td>ต่ำ (รวม 4–10) / สูง (รวม 11–17) · ออกตองถือว่าแพ้</td><td>1 : 1</td></tr><tr><td>11 ไฮโล (รวมได้ 11 พอดี)</td><td>1 : 5</td></tr><tr><td>เต็ง (เลขที่แทง ออก 1/2/3 ลูก)</td><td>1:1 / 1:2 / 1:3</td></tr><tr><td>โต๊ด (2 เลขที่แทงออกทั้งคู่)</td><td>1 : 5</td></tr><tr><td>ตองใดก็ได้</td><td>1 : 24</td></tr><tr><td>ตองระบุเลข</td><td>1 : 150</td></tr></table>
+        <p class="meta" style="margin:0"><b>โหมดทายผล (ไม่มีเดิมพัน):</b> ทาย ต่ำ/สูง ถูก +100 · 11 ไฮโล +500 · ตอง +1,000 · ทายเลขเต็ง +50 ต่อลูกที่ออก · ทายผิดไม่เสียแต้ม</p>
+        <p class="meta" style="margin:0">แต้มเป็นแต้มสมมุติเพื่อความสนุก ไม่ใช่เงินจริง</p></div>
+    </div>
+  </div>
+</div>
+<div id="gameView" class="stage hidden">
+  <div class="sbar"><span class="brand" style="font-size:1.3em">🎲 ไฮ<b>โล</b></span><span>PIN <span class="pinx" id="bPin"></span></span><span id="bInfo"></span><span class="grow"></span>
+    <button class="ghost small" id="bSet">⚙️ ตั้งค่า</button><button class="ghost small" id="bLock"></button><button class="ghost small" id="bFs">⛶ เต็มจอ</button><button class="danger small" id="bClose">✕ ปิดห้อง</button></div>
+  <div class="smain" id="main"></div>
+</div>
+<dialog id="dlgSet"><h3 style="margin-top:0">⚙️ ตั้งค่าไฮโล</h3><div id="setForm2" style="display:flex;flex-direction:column;gap:12px"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button style="background:#eee" id="dsCancel">ยกเลิก</button><button class="primary" id="dsSave">บันทึก</button></div></dialog>
+<dialog id="pm"></dialog>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="nav.js"></script>
+<script>
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const dieH = n => `<span class="die d${n} ${n === 1 || n === 4 ? 'red' : ''}">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[n].includes(i) ? 'p' : ''}"></i>`).join('')}</span>`;
+const sgn = v => v > 0 ? '+' + fmt(v) : v < 0 ? '−' + fmt(-v) : '±0';
+const KL = { hi: 'สูง', lo: 'ต่ำ', h11: '11', tong: 'ตอง' };
+function spotWin(k, d) {
+  const s = d[0] + d[1] + d[2], t = d[0] === d[1] && d[1] === d[2];
+  if (k === 'hi') return !t && s >= 11; if (k === 'lo') return !t && s <= 10; if (k === 'h11') return s === 11; if (k === 'tAny') return t;
+  if (k[0] === 'n') return d.includes(+k[1]); if (k[0] === 't') return t && d[0] === +k[1];
+  if (k[0] === 'p') return d.includes(+k[1]) && d.includes(+k[2]); return false;
+}
+const DEF = { betMode: 'bet', start: 1000, chips: [10, 50, 100, 500], dt: 20, rounds: 10, autoNext: false, autoLB: true };
+let SET = { ...DEF }; try { SET = { ...DEF, ...JSON.parse(localStorage.getItem('hl_set') || '{}') }; } catch {}
+const socket = io('/hilo', { tryAllTransports: true, reconnectionDelayMax: 3000 });
+let H = null, ST = null, lbKey = '', confKey = '', endAt = 0, nextAt = 0, landKey = '', rollIv = null, lastPhase = '';
+try { H = JSON.parse(localStorage.getItem('hl_host') || 'null'); } catch {}
+
+function setFormHTML(s, started) {
+  const sel = (k, opts, dis) => `<select class="inp" data-k="${k}" ${dis ? 'disabled' : ''}>${opts.map(([v, t]) => `<option value="${v}" ${String(s[k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  return `<div class="f2"><div class="fld"><label>🎯 รูปแบบการเล่น${started ? ' (เปลี่ยนได้เมื่อเริ่มเกมใหม่)' : ''}</label>${sel('betMode', [['bet', '🪙 มีเดิมพัน: กดชิปแทงช่องบนกระดาน'], ['none', '🎯 ไม่มีเดิมพัน: ทายผล ถูกได้แต้ม ผิดไม่เสีย']], started)}</div>
+    <div class="fld"><label>🔢 จำนวนตา (0 = ไม่จำกัด)</label><input class="inp" data-k="rounds" type="number" min="0" max="200" value="${s.rounds}"></div></div>
+    <div class="f2"><div class="fld"><label>⏱ เวลาวางเดิมพัน/ทายผล</label>${sel('dt', [[0, 'ไม่จับเวลา (ผู้จัดกดเขย่าเอง)'], [10, '10 วินาที'], [15, '15 วินาที'], [20, '20 วินาที'], [30, '30 วินาที'], [45, '45 วินาที'], [60, '60 วินาที']])}</div>
+    ${s.betMode === 'none' ? '<div></div>' : `<div class="fld"><label>💰 แต้มเริ่มต้นต่อคน</label><input class="inp" data-k="start" type="number" min="1" step="100" value="${s.start}"></div>`}</div>
+    ${s.betMode === 'none' ? '' : `<div class="fld"><label>🪙 ชิปให้เลือก (คั่นด้วย , สูงสุด 6 ค่า)</label><input class="inp" data-k="chips" value="${esc((s.chips || []).join(','))}"></div>`}
+    <label class="chk"><input type="checkbox" data-k="autoLB" ${s.autoLB ? 'checked' : ''}> 📊 โชว์ผล 7 วินาที แล้วขึ้นอันดับอัตโนมัติ</label>
+    <label class="chk"><input type="checkbox" data-k="autoNext" ${s.autoNext ? 'checked' : ''}> ⏭ เริ่มตาถัดไปอัตโนมัติ (โชว์อันดับ 10 วินาที แล้วเริ่มตาใหม่เอง จนครบจำนวนตา)</label>`;
+}
+function readForm(root) {
+  const o = {};
+  root.querySelectorAll('[data-k]').forEach(e => { if (!e.disabled) o[e.dataset.k] = e.type === 'checkbox' ? e.checked : e.value; });
+  if (o.chips !== undefined) o.chips = String(o.chips).split(/[ ,]+/).map(Number).filter(x => x > 0);
+  for (const k of ['start', 'dt', 'rounds']) if (o[k] !== undefined) o[k] = Number(o[k]);
+  return o;
+}
+function renderSetup() {
+  const f = $('#setForm');
+  f.innerHTML = setFormHTML(SET) + `<button class="go" id="bOpen" style="font-size:1.25em;padding:.8em">🎲 เปิดห้องไฮโล</button><div class="err" id="sErr"></div>`;
+  f.querySelectorAll('[data-k=betMode]').forEach(e => e.onchange = () => { SET = { ...SET, ...readForm(f) }; renderSetup(); });
+  $('#bOpen').onclick = () => {
+    SET = { ...SET, ...readForm(f) }; localStorage.setItem('hl_set', JSON.stringify(SET));
+    $('#bOpen').disabled = true;
+    socket.timeout(8000).emit('host:create', { set: SET }, (err, r) => {
+      $('#bOpen').disabled = false;
+      if (err || !r.ok) { $('#sErr').textContent = err ? 'เซิร์ฟเวอร์ไม่ตอบสนอง ลองใหม่' : r.error; if (r && r.auth) location.replace('/login.html'); return; }
+      H = { pin: r.pin, hostToken: r.hostToken }; localStorage.setItem('hl_host', JSON.stringify(H));
+    });
+  };
+}
+function showSetup() { ST = null; $('#setupView').classList.remove('hidden'); $('#gameView').classList.add('hidden'); renderSetup(); }
+socket.on('connect', () => { if (H) socket.emit('host:rejoin', H, r => { if (!r || !r.ok) { H = null; localStorage.removeItem('hl_host'); showSetup(); } }); });
+socket.on('host:state', st => {
+  ST = st; const now = Date.now();
+  endAt = st.rem ? now + st.rem : 0; nextAt = st.nextIn ? now + st.nextIn : 0;
+  $('#setupView').classList.add('hidden'); $('#gameView').classList.remove('hidden');
+  render();
+});
+
+/* ---------- วาด ---------- */
+const joinURL = () => location.origin + '/hilo.html?pin=' + ST.pin;
+const rt = st => 'ตาที่ ' + st.round + (st.set.rounds ? '/' + st.set.rounds : '');
+function render() {
+  const st = ST; if (!st) return;
+  $('#bPin').textContent = st.pin;
+  $('#bInfo').textContent = `👥 ${st.online}/${st.players.length} คน · ${st.set.betMode === 'none' ? 'ทายผล' : 'มีเดิมพัน'}${st.round ? ' · ' + rt(st) : st.set.rounds ? ' · เล่น ' + st.set.rounds + ' ตา' : ''}`;
+  $('#bLock').textContent = st.locked ? '🔒 ล็อกห้องอยู่' : '🔓 ห้องเปิดรับ';
+  const m = $('#main');
+  if (st.phase === 'lobby') m.innerHTML = lobbyHTML(st);
+  else if (st.phase === 'lb') m.innerHTML = lbHTML(st);
+  else if (st.phase === 'final') m.innerHTML = finalHTML(st);
+  else m.innerHTML = tableHTML(st);
+  bind(m);
+  clearInterval(rollIv); rollIv = null;
+  if (st.phase === 'roll') rollIv = setInterval(() => { const c = document.querySelector('.cup .dice'); if (c) c.innerHTML = [0, 0, 0].map(() => dieH(1 + Math.floor(Math.random() * 6))).join(''); }, 110);
+  if (st.phase === 'lb') animLB(st);
+  if (st.phase === 'final') confetti();
+  if (st.phase !== lastPhase) { lastPhase = st.phase; window.scrollTo(0, 0); }
+  tickClock();
+}
+function lobbyHTML(st) {
+  return `<div class="lobby"><div class="qrc"><img src="/qr?text=${encodeURIComponent(joinURL())}" alt="QR เข้าห้องไฮโล"><div>Game PIN</div><div class="pin">${st.pin}</div><div class="url">${esc(joinURL())}<br>หรือเข้า ${esc(location.host)} แล้วใส่ PIN</div></div>
+   <div><div class="ctl">${st.over ? '<button class="go big" data-a="newgame">🔁 เริ่มเกมใหม่ (แต้มเริ่มใหม่)</button>' : `<button class="go big" data-a="start" ${st.online ? '' : 'disabled'}>▶ เริ่มตาที่ ${st.round + 1}${st.set.rounds ? '/' + st.set.rounds : ''}</button>`}${st.round ? '<button class="ghost" data-a="csv">⬇ ดาวน์โหลดอันดับ (CSV)</button><button class="ghost" data-a="newgame">↺ รีเซ็ตแต้มทุกคน</button>' : ''}</div>
+   <p style="opacity:.85;margin:0 0 10px">${st.set.betMode === 'none' ? '🎯 โหมดทายผล (ไม่มีเดิมพัน) ทุกคนเริ่ม 0 แต้ม' : `🪙 มีเดิมพัน · แต้มเริ่มต้น ${fmt(st.set.start)} · ชิป ${st.set.chips.map(fmt).join(' / ')}`} · ${st.set.dt ? 'เวลาแทง ' + st.set.dt + ' วินาที' : 'ผู้จัดกดเขย่าเอง'} · กดชื่อเพื่อนำออก</p>
+   <div class="tgrp"><h4>👥 ผู้เล่นในห้อง ${st.players.length} คน</h4><div class="chips">${st.players.length ? st.players.map(p => `<button class="chip ${p.on ? '' : 'off'}" data-a="pmenu" data-id="${p.id}">${esc(p.name)}</button>`).join('') : '<span style="opacity:.8">⏳ รอผู้เล่นสแกน QR เข้าห้อง…</span>'}</div></div>
+   ${st.round ? `<h3>🏆 อันดับรวม</h3><div class="rk">${st.players.slice(0, 50).map(p => `<div><b>#${p.rank}</b><span>${esc(p.name)}</span><b>${fmt(p.score)}</b></div>`).join('')}</div>` : ''}</div></div>`;
+}
+function spot(st, k, t, o, cls = '', inner = '') {
+  const tt = st.totals[k] || { a: 0, n: 0 }, d = st.dice;
+  const wl = d ? (spotWin(k, d) ? 'win' : 'lose') : '';
+  const a = st.set.betMode === 'none' ? (tt.n ? `👥 ${tt.n}` : '') : (tt.a ? `🪙 ${fmt(tt.a)} · ${tt.n} คน` : '');
+  return `<div class="sp ${cls} ${wl}">${inner || `<div class="t">${t}</div>`}<div class="o">${o}</div><div class="a">${a}</div></div>`;
+}
+function boardHTML(st) {
+  const none = st.set.betMode === 'none';
+  const r3 = `<div class="r3">${spot(st, 'lo', 'ต่ำ', none ? 'รวม 4–10 · ถูก +100' : 'รวม 4–10 · 1:1', 'big lo')}${spot(st, 'h11', '11 ไฮโล', none ? 'รวม 11 · ถูก +500' : 'รวม 11 · 1:5', 'big h11')}${spot(st, 'hi', 'สูง', none ? 'รวม 11–17 · ถูก +100' : 'รวม 11–17 · 1:1', 'big hi')}</div>`;
+  const r6 = `<div class="r6">${[1, 2, 3, 4, 5, 6].map(n => spot(st, 'n' + n, '', none ? 'เต็ง +50/ลูก' : 'เต็ง 1:1/ลูก', '', `<div class="dice">${dieH(n)}</div>`)).join('')}</div>`;
+  if (none) return `<div class="bd">${r3}${r6}<div class="r3">${spot(st, 'tAny', 'ตอง', 'ออก 3 ลูกเหมือนกัน · ถูก +1,000')}</div></div>`;
+  const pairs = []; for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) pairs.push([a, b]);
+  const r5 = `<div class="r5">${pairs.map(([a, b]) => spot(st, 'p' + a + b, '', 'โต๊ด 1:5', '', `<div class="dice">${dieH(a)}${dieH(b)}</div>`)).join('')}</div>`;
+  const r7 = `<div class="r7">${[1, 2, 3, 4, 5, 6].map(n => spot(st, 't' + n, '', 'ตอง 1:150', '', `<div class="dice" style="--ds:20px;gap:2px">${dieH(n)}${dieH(n)}${dieH(n)}</div>`)).join('')}${spot(st, 'tAny', 'ตองใดก็ได้', '1:24')}</div>`;
+  return `<div class="bd">${r3}${r6}${r5}${r7}</div>`;
+}
+function tableHTML(st) {
+  const ph = st.phase;
+  let cup;
+  if (ph === 'bet') cup = `<div class="dice" style="--ds:clamp(64px,7vw,104px)">${'<span class="q">?</span>'.repeat(3)}</div><div class="phase">${st.set.betMode === 'none' ? '🎯 เปิดให้ทายผล' : '🪙 เปิดรับแทง'}</div>`;
+  else if (ph === 'roll') cup = `<div class="dice shake">${[1, 2, 3].map(dieH).join('')}</div><div class="phase">🎲 กำลังเขย่า…</div>`;
+  else { const k = landKey !== st.pin + st.round; landKey = st.pin + st.round; cup = `<div class="dice ${k ? 'land' : ''}">${st.dice.map(dieH).join('')}</div><div class="sumx">รวม ${st.sum} · <span class="kb ${st.kind}">${esc(st.lab)}</span></div>`; }
+  const clock = ph === 'bet' ? (st.set.dt ? `<div class="clock" data-clock>${Math.ceil(st.rem / 1000)}</div><div>วินาที</div>` : '<div style="opacity:.8">ไม่จับเวลา<br>กดเขย่าเมื่อพร้อม</div>') : ph === 'result' && st.nextIn ? `<div style="opacity:.85">ขึ้นอันดับใน <b data-next>${Math.ceil(st.nextIn / 1000)}</b> วิ</div>` : '';
+  const ctl = ph === 'bet' ? `<button class="go big" data-a="roll">🎲 เขย่าเลย (ปิดรับแทง)</button><button class="ghost" data-a="cancel">⏹ ยกเลิกตานี้</button>`
+    : ph === 'result' ? `<button class="go big" data-a="lb">📊 ดูอันดับ</button>` : '';
+  return `<div class="lay"><div><div class="felt"><div class="top"><div style="font-weight:700;font-size:1.2em">${rt(st)}<br><span style="opacity:.85;font-size:.8em">PIN ${st.pin}</span></div><div class="cup">${cup}</div><div class="stat">${clock}<div>${st.set.betMode === 'none' ? 'ทายแล้ว' : 'แทงแล้ว'} <b>${st.betted}</b>/${st.inRound} คน</div></div></div>${boardHTML(st)}</div><div class="ctl">${ctl}</div></div>
+    <div class="side">${ph === 'result' && st.winners.length ? `<div class="pane"><h3>💰 ได้มากสุดตานี้</h3><div class="wl">${st.winners.map(w => `<div><span>${esc(w.n)}</span><b>${sgn(w.d)}</b></div>`).join('')}</div></div>` : ''}
+    <div class="pane"><h3>📜 ผลย้อนหลัง</h3>${st.hist.length ? `<div class="road">${st.hist.map(h => `<b class="${h.k}" title="ตาที่ ${h.r}: ${h.d.join('-')} รวม ${h.s}">${h.k === 'tong' ? h.d[0] + h.d[0] + h.d[0] : h.s}</b>`).join('')}</div><div style="opacity:.75;font-size:.85em;margin-top:6px"><span class="kb hi">สูง</span> <span class="kb lo">ต่ำ</span> <span class="kb h11">11</span> <span class="kb tong">ตอง</span></div>` : '<div style="opacity:.7">ยังไม่มี</div>'}</div>
+    <div class="pane"><h3>🏆 5 อันดับแรก</h3><div class="wl">${st.players.slice(0, 5).map(p => `<div><span>#${p.rank} ${esc(p.name)}</span><b>${fmt(p.score)}</b></div>`).join('')}</div></div></div></div>`;
+}
+function lbHTML(st) {
+  const L = st.players.slice(0, 10), Hh = 64;
+  return `<div style="text-align:center"><h1 style="margin:0">🏆 อันดับหลัง${rt(st)}</h1>${st.dice ? `<div style="margin:6px 0">ผลตานี้ <span class="dice" style="--ds:34px;display:inline-flex;vertical-align:middle">${st.dice.map(dieH).join('')}</span> รวม ${st.sum} <span class="kb ${st.kind}">${esc(st.lab)}</span></div>` : ''}${st.nextIn ? `<div style="opacity:.9">⏭ ตาถัดไปเริ่มใน <b data-next>${Math.ceil(st.nextIn / 1000)}</b> วินาที</div>` : ''}
+    <div class="lbw" style="height:${L.length * Hh}px">${L.map((p, i) => { const pi = p.prev, mv = pi < 0 ? 0 : pi - i;
+      return `<div class="lbr ${i === 0 ? 't1' : ''}" data-to="${i * Hh}" data-from="${(pi < 0 || pi > 11 ? 11 : pi) * Hh}" style="top:${i * Hh}px"><b>${['🥇', '🥈', '🥉'][p.rank - 1] || '#' + p.rank}</b><span>${esc(p.name)}</span>${mv ? `<em class="${mv > 0 ? 'up' : 'dn'}">${mv > 0 ? '▲' + mv : '▼' + (-mv)}</em>` : ''}${p.last != null ? `<small class="${p.last > 0 ? 'up' : p.last < 0 ? 'dn' : ''}">${sgn(p.last)}</small>` : ''}<strong>${fmt(p.score)}</strong></div>`; }).join('')}</div>
+    ${st.players.length > 10 ? `<div style="opacity:.85">ผู้เล่นทั้งหมด ${st.players.length} คน ดูอันดับตัวเองได้ในมือถือ</div>` : ''}
+    <div class="ctl" style="justify-content:center"><button class="go big" data-a="start">▶ ตาต่อไป (${st.round + 1}${st.set.rounds ? '/' + st.set.rounds : ''})</button><button class="ghost" data-a="end">⏹ พักเกม กลับห้องรอ</button><button class="ghost" data-a="csv">⬇ CSV</button></div></div>`;
+}
+function finalHTML(st) {
+  const L = st.players, top = L.slice(0, 3), rest = L.slice(3, 15), med = r => ['🥇', '🥈', '🥉'][r - 1] || '#' + r;
+  const pod = [top[1], top[0], top[2]].map((p, i) => p ? `<div class="pod p${[2, 1, 3][i]}"><div class="pn">${esc(p.name)}</div><div class="ps">${fmt(p.score)} แต้ม · ชนะ ${p.wins} ตา</div><div class="pb">${med(p.rank)}</div></div>` : '<div></div>').join('');
+  return `<div style="text-align:center"><h1 style="margin:0">🏁 จบเกมไฮโล! อันดับสุดท้าย</h1><div style="opacity:.85">เล่นครบ ${st.round} ตา · ผู้เล่น ${L.length} คน</div><div class="podium">${pod}</div>
+    ${rest.length ? `<div class="rk" style="max-width:640px;margin:14px auto;text-align:left">${rest.map(p => `<div><b>#${p.rank}</b><span>${esc(p.name)}</span><small style="color:var(--muted)">ชนะ ${p.wins} ตา</small><b>${fmt(p.score)}</b></div>`).join('')}</div>` : ''}
+    <div class="ctl" style="justify-content:center"><button class="go big" data-a="newgame">🔁 เริ่มเกมใหม่</button><button class="ghost" data-a="csv">⬇ ดาวน์โหลดอันดับ (CSV)</button></div></div>`;
+}
+function animLB(st) {
+  const key = st.pin + ':' + st.round; if (lbKey === key) return; lbKey = key;
+  const rows = document.querySelectorAll('.lbr');
+  rows.forEach(e => { e.style.transition = 'none'; e.style.top = e.dataset.from + 'px'; });
+  requestAnimationFrame(() => requestAnimationFrame(() => rows.forEach(e => { e.style.transition = ''; e.style.top = e.dataset.to + 'px'; })));
+}
+function confetti() {
+  const key = ST.pin + ':' + ST.round; if (confKey === key) return; confKey = key;
+  const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:30'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+  const x = c.getContext('2d'), cols = ['#ffcc00', '#e21b3c', '#1368ce', '#26890c', '#fff'], P = Array.from({ length: 180 }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height, v: 2 + Math.random() * 4, s: 6 + Math.random() * 6, a: Math.random() * 6, c: cols[Math.floor(Math.random() * 5)] }));
+  let n = 0; (function f() { x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.y += p.v; p.a += .1; x.fillStyle = p.c; x.fillRect(p.x + Math.sin(p.a) * 8, p.y, p.s, p.s * .6); }); if (++n < 300) requestAnimationFrame(f); else c.remove(); })();
+}
+function tickClock() {
+  const c = document.querySelector('[data-clock]'); if (c) c.textContent = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  const n = document.querySelector('[data-next]'); if (n && nextAt) n.textContent = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000));
+}
+setInterval(tickClock, 250);
+
+/* ---------- ปุ่ม ---------- */
+const E = (ev, v, cb) => socket.emit(ev, v, cb);
+const ACT = {
+  start: () => E('host:start', null, r => { if (r && !r.ok) alert(r.error); }),
+  roll: () => E('host:roll'), lb: () => E('host:lb'), end: () => E('host:end'),
+  cancel: () => { if (confirm('ยกเลิกตานี้? เดิมพันตานี้จะถูกคืนทั้งหมด')) E('host:cancel'); },
+  newgame: () => { if (confirm('เริ่มเกมใหม่? แต้มทุกคนจะเริ่มใหม่ (ดาวน์โหลด CSV ก่อนถ้าต้องการเก็บ)')) E('host:newgame'); },
+  csv: () => download(`Hilo_อันดับ_${ST.pin}.csv`, toCsv([['อันดับ', 'ชื่อ', 'แต้ม', 'ชนะ (ตา)'], ...ST.players.map(p => [p.rank, p.name, p.score, p.wins])]), 'text/csv;charset=utf-8'),
+  pmenu: b => {
+    const p = ST.players.find(x => x.id === b.dataset.id); if (!p) return;
+    const d = $('#pm');
+    d.innerHTML = `<h3 style="margin-top:0">${esc(p.name)}</h3><p class="meta">${fmt(p.score)} แต้ม · ${p.on ? 'ออนไลน์' : 'ออฟไลน์'}</p><div class="row"><button class="danger" id="pmKick">นำออกจากห้อง</button><button style="background:#eee" id="pmX">ปิด</button></div>`;
+    d.showModal(); $('#pmX').onclick = () => d.close();
+    $('#pmKick').onclick = () => { if (confirm('นำ ' + p.name + ' ออกจากห้อง?')) { E('host:kick', p.id); d.close(); } };
+  },
+};
+function bind(root) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = e => { e.stopPropagation(); const f = ACT[b.dataset.a]; if (f) f(b); }); }
+$('#bLock').onclick = () => ST && E('host:lock', !ST.locked);
+$('#bFs').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.().catch(() => {}); };
+$('#bClose').onclick = () => { if (!confirm('ปิดห้องไฮโล? ผู้เล่นทุกคนจะออกจากห้อง และแต้มจะหาย (ดาวน์โหลด CSV ก่อนถ้าต้องการเก็บ)')) return; E('host:close'); H = null; localStorage.removeItem('hl_host'); showSetup(); };
+$('#bSet').onclick = () => { const f = $('#setForm2'); const started = ST.round > 0; const draw = s => { f.innerHTML = setFormHTML(s, started); f.querySelectorAll('[data-k=betMode]').forEach(e => e.onchange = () => draw({ ...s, ...readForm(f) })); }; draw(ST.set); $('#dlgSet').showModal(); };
+$('#dsCancel').onclick = () => $('#dlgSet').close();
+$('#dsSave').onclick = () => { const o = readForm($('#setForm2')); SET = { ...SET, ...o }; localStorage.setItem('hl_set', JSON.stringify(SET)); E('host:set', o); $('#dlgSet').close(); };
+bootNav('hilo').then(() => { if (!H) showSetup(); }).catch(() => {});
+</script>
+</body>
+</html>

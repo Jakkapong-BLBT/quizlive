@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#46178f">
+<title>ไฮโล — เข้าร่วมเกม</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="hilo.css">
+<style>
+  body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;min-height:100dvh}
+  .app{max-width:480px;margin:0 auto;padding:10px 12px 40px}
+  .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.28);border-radius:14px;padding:9px 14px;font-weight:600;margin-bottom:10px}
+  .top b{flex:1;font-size:1.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .dot{width:11px;height:11px;border-radius:50%;background:var(--bad)}.top .dot.on{background:#3ddc6a}
+  .box{background:#fff;color:var(--ink);border-radius:18px;padding:20px 18px;text-align:center;display:grid;gap:12px}
+  .box h2{margin:0}.muted{color:var(--muted);font-size:.92em}
+  .role{display:flex;justify-content:space-between;align-items:center;font-weight:700;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;margin-bottom:8px}
+  .role .clk b{font-size:1.5em;color:var(--accent)}
+  .bal{display:flex;justify-content:space-between;font-weight:600;margin:0 2px 8px}.bal b{color:var(--accent)}
+  .chipbar{display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+  .chipbar button{width:62px;height:62px;border-radius:50%;padding:0;font-weight:800;font-size:1em;background:#fff;color:var(--ink);border:5px dashed #c33;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+  .chipbar button:nth-child(2){border-color:#1368ce}.chipbar button:nth-child(3){border-color:#26890c}.chipbar button:nth-child(4){border-color:#111}.chipbar button:nth-child(5){border-color:#8a2be2}.chipbar button:nth-child(6){border-color:#d89e00}
+  .chipbar button.on{background:var(--accent);transform:translateY(-4px) scale(1.06)}
+  .felt{background:radial-gradient(ellipse at 50% 20%,#1a9a58,#0b5a32 75%);border:6px solid #6b3f17;border-radius:20px;padding:8px;display:grid;gap:6px}
+  .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.g6{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+  .bs{position:relative;border:2px solid rgba(255,255,255,.55);border-radius:10px;background:rgba(0,0,0,.15);color:#fff;padding:6px 2px;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;font-weight:700}
+  .bs .t{font-size:1.3em;line-height:1.1}.bs .o{font-size:.7em;opacity:.85;font-weight:500}
+  .bs.big{min-height:76px}.bs.lo{background:rgba(19,104,206,.55)}.bs.hi{background:rgba(216,18,58,.5)}.bs.h11{background:rgba(38,137,12,.6)}
+  .bs .dice{--ds:22px;gap:3px}.bs .die{box-shadow:0 2px 0 #b9b3cc}
+  .bs .st{position:absolute;top:-8px;right:-6px;background:var(--accent);color:var(--ink);border-radius:12px;padding:1px 7px;font-size:.75em;font-weight:800;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+  .bs.on{background:var(--accent)!important;color:var(--ink);border-color:#fff}
+  .bs.win{outline:4px solid var(--accent);box-shadow:0 0 14px #ffcc00}.bs.lose{opacity:.45}
+  details.more{background:rgba(0,0,0,.18);border-radius:10px;padding:6px}details.more summary{font-weight:700;cursor:pointer;padding:4px}
+  .acts{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;margin-top:10px}.acts button{padding:.8em .3em}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#b0102b;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:9;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  .wait{text-align:center;font-size:1.2em;font-weight:700;background:rgba(255,255,255,.14);border-radius:14px;padding:14px;margin-top:10px}
+  .stage{text-align:center;padding:14px 0}.stage .dice{--ds:84px}
+  .res{text-align:center;border-radius:18px;padding:14px;background:#666;margin-top:10px}.res.win{background:var(--ok)}.res.lose{background:var(--bad)}
+  .res .t{font-size:2em;font-weight:800}.res .d{font-size:2.2em;font-weight:800}
+  .mybets{background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:.95em}.mybets div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .top5{margin-top:12px;display:grid;gap:6px}.top5 div{display:flex;justify-content:space-between;background:rgba(255,255,255,.12);border-radius:10px;padding:7px 12px}.top5 .me{background:var(--accent);color:var(--ink);font-weight:700}
+  .errbox{background:#ffe3e7;color:#b0102b;border-radius:8px;padding:10px;font-weight:600}
+  .lbl{font-weight:700;margin:4px 2px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="common.js"></script>
+<script>
+// เก็บข้อมูลเข้าห้องทั้งใน localStorage และ cookie (กันหลุดเวลาเปิดใน LINE/Facebook)
+const ck = { get(k) { const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; }, set(k, v) { try { document.cookie = k + '=' + encodeURIComponent(v) + '; max-age=43200; path=/; SameSite=Lax'; } catch {} } };
+const store = { get(k) { let v = null; try { v = localStorage.getItem(k); } catch {} return v || ck.get(k); }, set(k, v) { try { localStorage.setItem(k, v); } catch {} ck.set(k, v); } };
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const dieH = n => `<span class="die d${n} ${n === 1 || n === 4 ? 'red' : ''}">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[n].includes(i) ? 'p' : ''}"></i>`).join('')}</span>`;
+const sgn = v => v > 0 ? '+' + fmt(v) : v < 0 ? '−' + fmt(-v) : '±0';
+const NAME = { lo: 'ต่ำ', hi: 'สูง', h11: '11 ไฮโล', tAny: 'ตองใดก็ได้' };
+const spotName = k => NAME[k] || (k[0] === 'n' ? 'เต็ง ' + k[1] : k[0] === 't' ? 'ตอง ' + k[1] : k[0] === 'p' ? 'โต๊ด ' + k[1] + '-' + k[2] : k);
+function spotWin(k, d) {
+  const s = d[0] + d[1] + d[2], t = d[0] === d[1] && d[1] === d[2];
+  if (k === 'hi') return !t && s >= 11; if (k === 'lo') return !t && s <= 10; if (k === 'h11') return s === 11; if (k === 'tAny') return t;
+  if (k[0] === 'n') return d.includes(+k[1]); if (k[0] === 't') return t && d[0] === +k[1];
+  if (k[0] === 'p') return d.includes(+k[1]) && d.includes(+k[2]); return false;
+}
+const qs = new URLSearchParams(location.search);
+const S = { pin: (qs.get('pin') || '').replace(/\D/g, '').slice(0, 6), name: qs.get('name') || store.get('hl_name') || '', pid: '', joined: false, err: '', st: null, chip: 0, end: 0, kicked: false, closed: false, busy: false, open: false, rollIv: null, landKey: '' };
+S.pid = S.pin ? store.get('hl_pid_' + S.pin) || '' : '';
+const socket = io('/hilo', { tryAllTransports: true, reconnectionDelayMax: 3000 });
+function call(ev, data, cb) {
+  if (!socket.connected) return cb({ ok: false, error: 'กำลังเชื่อมต่อเซิร์ฟเวอร์… รอสักครู่แล้วกดใหม่' });
+  socket.timeout(8000).emit(ev, data, (err, res) => cb(err ? { ok: false, error: 'เซิร์ฟเวอร์ไม่ตอบสนอง ลองกดอีกครั้ง' } : res));
+}
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2200); }
+socket.on('connect', () => {
+  if (S.pid && S.pin) call('player:join', { pin: S.pin, playerId: S.pid }, r => { if (r.ok && !r.needName) { S.joined = true; S.name = r.name; } else { S.pid = ''; S.joined = false; if (r.needName) S.err = 'กลับเข้าห้องเดิม: ใส่ชื่อเดิมที่ใช้เล่น แต้มจะนับต่อ'; } render(); });
+  else if (S.pin && qs.get('name') && !S.auto) { S.auto = true; render(); join(); }
+  else render();
+});
+socket.on('disconnect', render);
+socket.on('player:ping', ack => { if (typeof ack === 'function') ack(true); });
+socket.on('player:replaced', () => { S.joined = false; S.st = null; S.err = 'ชื่อนี้ถูกใช้เข้าห้องจากเครื่องอื่นแล้ว'; render(); });
+socket.on('player:state', st => {
+  syncClock(st.now);
+  const prev = S.st;
+  if (st.phase === 'result' && prev && prev.phase !== 'result') try { navigator.vibrate && navigator.vibrate(st.delta > 0 ? [60, 40, 60] : 120); } catch {}
+  if (!S.chip || !st.chips.includes(S.chip)) S.chip = st.chips[0];
+  S.end = st.rem ? Date.now() + st.rem : 0;
+  S.st = st; S.joined = true; render();
+});
+socket.on('player:kicked', () => { S.kicked = true; S.st = null; render(); });
+socket.on('player:closed', () => { S.closed = true; S.st = null; render(); });
+setInterval(() => { const k = $('#clk'); if (k) k.textContent = Math.max(0, Math.ceil((S.end - Date.now()) / 1000)); }, 250);
+
+function join() {
+  const pin = ($('#pin') ? $('#pin').value : S.pin).replace(/\D/g, ''), name = (($('#nm') || {}).value || S.name || '').trim();
+  if (pin.length !== 6) { S.err = 'กรุณาใส่ PIN ให้ครบ 6 หลัก (ดูบนจอใหญ่)'; return render(); }
+  if (!name) { S.err = 'กรุณาใส่ชื่อของคุณ'; return render(); }
+  S.busy = true; S.err = ''; render();
+  call('player:join', { pin, name }, r => {
+    S.busy = false;
+    if (!r.ok) { S.err = r.error; return render(); }
+    if (r.needName) { S.err = 'กรุณาใส่ชื่อของคุณ'; return render(); }
+    S.pin = pin; S.pid = r.playerId; S.name = r.name; S.joined = true;
+    store.set('hl_pid_' + pin, r.playerId); store.set('hl_name', r.name);
+    render();
+  });
+}
+const send = (ev, v) => call(ev, v, r => { if (r && r.ok === false && r.error) toast(r.error); });
+
+function head() {
+  const m = S.st && S.st.me;
+  return `<div class="top"><span class="dot ${socket.connected ? 'on' : ''}"></span><b>🎲 ${esc(m ? m.name : 'ไฮโล')}</b>${m ? `<span>💰 ${fmt(m.score)}</span><span>อันดับ ${m.rank}/${m.of}</span>` : ''}</div>`;
+}
+function render() {
+  const app = $('#app'); const a = document.activeElement, keep = a && a.id && ['pin', 'nm'].includes(a.id) ? a.id : '';
+  const det = $('details.more'); if (det) S.open = det.open;
+  clearInterval(S.rollIv); S.rollIv = null;
+  let b = '';
+  if (S.closed) b = `<div class="box"><div style="font-size:56px">🏁</div><h2>ผู้จัดปิดห้องแล้ว</h2><p class="muted">ขอบคุณที่ร่วมสนุก!</p></div>`;
+  else if (S.kicked) b = `<div class="box"><div style="font-size:56px">👋</div><h2>คุณออกจากห้องแล้ว</h2><p class="muted">ถ้าต้องการกลับเข้า ให้สแกน QR ใหม่</p></div>`;
+  else if (!S.joined) b = `<div style="text-align:center;margin:10px 0 16px"><div class="dice" style="--ds:54px">${dieH(4)}${dieH(5)}${dieH(6)}</div><h1 class="brand" style="margin:8px 0 0">ไฮ<b>โล</b></h1><div style="opacity:.85">ทอยเต๋าบนจอใหญ่ แทงในมือถือ</div></div>
+    <div class="box" style="text-align:left">${S.pin ? `<div style="text-align:center">PIN ห้อง <b style="font-size:1.6em;letter-spacing:3px;color:var(--bg2)">${S.pin}</b></div>` : `<label class="muted">Game PIN</label><input class="big" id="pin" type="tel" inputmode="numeric" maxlength="6" placeholder="เช่น 373897">`}
+    <label class="muted">ชื่อที่จะโชว์บนจอใหญ่ (หลุดออกไป ใส่ชื่อเดิม แต้มนับต่อ)</label><input class="big" id="nm" maxlength="20" value="${esc(S.name)}" placeholder="เช่น น้าเอ" autocomplete="off">
+    <button class="primary" id="go" style="font-size:1.2em;padding:.8em" ${S.busy || !socket.connected ? 'disabled' : ''}>${S.busy ? 'กำลังเข้าห้อง…' : socket.connected ? 'เข้าห้อง ▶' : 'กำลังเชื่อมต่อ…'}</button>
+    ${S.err ? `<div class="errbox">${esc(S.err)}</div>` : ''}<p class="muted" style="margin:0">แต้มในเกมเป็นแต้มสมมุติเพื่อความสนุก ไม่ใช่เงินจริง</p></div>`;
+  else if (!S.st || !socket.connected) b = `<div class="box"><div class="dice shake" style="--ds:48px">${dieH(3)}${dieH(5)}</div><h2>${socket.connected ? 'กำลังโหลด…' : 'การเชื่อมต่อหลุด'}</h2><p class="muted">${socket.connected ? '' : 'กำลังเชื่อมต่อใหม่อัตโนมัติ แต้มของคุณไม่หาย'}</p></div>`;
+  else b = game(S.st);
+  app.innerHTML = head() + b;
+  if ($('#go')) $('#go').onclick = join;
+  for (const id of ['pin', 'nm']) { const e = $('#' + id); if (e) e.onkeydown = ev => { if (ev.key === 'Enter') join(); }; }
+  if (keep && $('#' + keep)) $('#' + keep).focus();
+  app.querySelectorAll('[data-chip]').forEach(el => el.onclick = () => { S.chip = +el.dataset.chip; render(); });
+  app.querySelectorAll('[data-k]').forEach(el => el.onclick = () => onSpot(el.dataset.k));
+  app.querySelectorAll('[data-x]').forEach(el => el.onclick = () => send('player:' + el.dataset.x));
+  if (S.st && S.st.phase === 'roll') S.rollIv = setInterval(() => { const c = $('.stage .dice'); if (c) c.innerHTML = [0, 0, 0].map(() => dieH(1 + Math.floor(Math.random() * 6))).join(''); }, 110);
+}
+function onSpot(k) {
+  const st = S.st; if (!st || st.phase !== 'bet') return;
+  try { navigator.vibrate && navigator.vibrate(15); } catch {}
+  if (st.mode === 'none') {
+    const p = st.pick || {}; let main = p.main || null, num = p.num || null;
+    if (k[0] === 'n') num = num === +k[1] ? null : +k[1]; else main = main === k ? null : k;
+    return send('player:pick', { main, num });
+  }
+  send('player:bet', { k, amt: S.chip });
+}
+const tno = st => 'ตาที่ ' + st.round + (st.rounds ? '/' + st.rounds : '');
+const top5 = st => st.top && st.top.length ? `<div class="top5"><div style="background:none;padding:0 4px;opacity:.85">🏆 5 อันดับแรก</div>${st.top.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${p.r || i + 1}. ${esc(p.n)}</span><b>${fmt(p.s)}</b></div>`).join('')}</div>` : '';
+function board(st) {
+  const none = st.mode === 'none', mine = {}, d = st.phase === 'result' ? st.dice : null;
+  for (const x of st.bets) mine[x.k] = (mine[x.k] || 0) + x.amt;
+  const pk = st.pick || {};
+  const on = k => none && (k[0] === 'n' ? pk.num === +k[1] : pk.main === k);
+  const B = (k, inner, o, cls = '') => `<button class="bs ${cls} ${on(k) ? 'on' : ''} ${d ? (spotWin(k, d) ? 'win' : 'lose') : ''}" data-k="${k}" ${st.phase !== 'bet' ? 'disabled' : ''}>${inner}<span class="o">${o}</span>${mine[k] ? `<span class="st">${fmt(mine[k])}</span>` : ''}</button>`;
+  const r3 = `<div class="g3">${B('lo', '<span class="t">ต่ำ</span>', none ? '4–10 · +100' : '4–10 · 1:1', 'big lo')}${B('h11', '<span class="t">11</span>', none ? 'ไฮโล · +500' : 'ไฮโล · 1:5', 'big h11')}${B('hi', '<span class="t">สูง</span>', none ? '11–17 · +100' : '11–17 · 1:1', 'big hi')}</div>`;
+  const r6 = `<div class="g6">${[1, 2, 3, 4, 5, 6].map(n => B('n' + n, `<span class="dice">${dieH(n)}</span>`, none ? '+50' : 'เต็ง')).join('')}</div>`;
+  if (none) return `<div class="lbl">1) ทายผลหลัก (เลือก 1 ช่อง)</div><div class="felt">${r3}<div class="g3">${B('tAny', '<span class="t">ตอง</span>', '+1,000')}</div></div><div class="lbl" style="margin-top:8px">2) ทายเลขเต็ง (ไม่บังคับ) ได้ +50 ต่อลูกที่ออก</div><div class="felt">${r6}</div>`;
+  const pairs = []; for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) pairs.push([a, b]);
+  const anyMore = Object.keys(mine).some(k => k[0] === 'p' || k[0] === 't');
+  return `<div class="felt">${r3}${r6}<details class="more" ${S.open || anyMore || d ? 'open' : ''}><summary>โต๊ด (1:5) · ตอง (1:24 / 1:150) ▾</summary>
+    <div class="g5" style="margin-top:8px">${pairs.map(([a, b]) => B('p' + a + b, `<span class="dice">${dieH(a)}${dieH(b)}</span>`, '1:5')).join('')}</div>
+    <div class="g6" style="margin-top:8px">${[1, 2, 3, 4, 5, 6].map(n => B('t' + n, `<span class="dice" style="--ds:14px;gap:1px">${dieH(n)}${dieH(n)}${dieH(n)}</span>`, '1:150')).join('')}</div>
+    <div class="g3" style="margin-top:6px">${B('tAny', '<span class="t" style="font-size:1em">ตองใดก็ได้</span>', '1:24')}</div></details></div>`;
+}
+function mybets(st) {
+  if (st.mode === 'none') {
+    const p = st.pick; if (!p) return '<div class="mybets">ตานี้ไม่ได้ทาย</div>';
+    return `<div class="mybets">${p.main ? `<div><span>ทาย ${NAME[p.main] === 'ตองใดก็ได้' ? 'ตอง' : NAME[p.main]}</span><b>${st.dice ? (spotWin(p.main, st.dice) ? '✅' : '❌') : ''}</b></div>` : ''}${p.num ? `<div><span>เต็งเลข ${p.num}</span><b>${st.dice ? (st.dice.includes(p.num) ? '✅ ×' + st.dice.filter(x => x === p.num).length : '❌') : ''}</b></div>` : ''}</div>`;
+  }
+  if (!st.bets.length) return '<div class="mybets">ตานี้ไม่ได้แทง</div>';
+  const g = {}; for (const x of st.bets) { const o = (g[x.k] ||= { a: 0, w: 0 }); o.a += x.amt; o.w += x.win || 0; }
+  return `<div class="mybets">${Object.entries(g).map(([k, o]) => `<div><span>${spotName(k)} 🪙${fmt(o.a)}</span><b>${st.dice ? sgn(o.w) : ''}</b></div>`).join('')}</div>`;
+}
+function game(st) {
+  if (st.phase === 'final') return `<div class="box"><div style="font-size:60px">${st.me.rank <= 3 ? ['🥇', '🥈', '🥉'][st.me.rank - 1] : '🏁'}</div><h2>จบเกมแล้ว!</h2><p style="font-size:1.3em;margin:0">คุณได้อันดับ <b>${st.me.rank}</b> จาก ${st.me.of} คน</p><p style="font-size:1.4em;margin:0">💰 ${fmt(st.me.score)} แต้ม · ชนะ ${st.me.wins} ตา</p><p class="muted" style="margin:0">ดูโพเดียมบนจอใหญ่ได้เลย</p></div>${top5(st)}`;
+  if (st.phase === 'lb') return `<div class="box"><div style="font-size:52px">🏆</div><h2>อันดับหลัง${tno(st)}</h2><p style="font-size:1.3em;margin:0">คุณอยู่อันดับ <b>${st.me.rank}</b> จาก ${st.me.of} คน</p><p style="font-size:1.4em;margin:0">💰 ${fmt(st.me.score)}${st.delta != null ? ` <small class="muted">(ตานี้ ${sgn(st.delta)})</small>` : ''}</p></div>${top5(st)}`;
+  if (st.phase === 'lobby' || !st.inR) {
+    const lobby = st.phase === 'lobby';
+    return `<div class="box"><div style="font-size:54px">${lobby ? '✅' : '⏳'}</div><h2>${lobby ? 'เข้าห้องแล้ว!' : 'รอตาถัดไปนะ'}</h2><p style="margin:0">${lobby ? 'ดูจอใหญ่ รอผู้จัดเริ่มเกม' + (st.rounds ? ' (เล่น ' + st.rounds + ' ตา)' : '') : 'ตานี้ปิดรับแทงแล้ว ตาหน้าได้เล่นแน่นอน'}</p><p class="muted" style="margin:0">${st.mode === 'none' ? '🎯 โหมดทายผล ทายถูกได้แต้ม ทายผิดไม่เสีย' : '🪙 มีเดิมพัน แต้มเริ่มต้น ' + fmt(st.me.score)}</p></div>${top5(st)}`;
+  }
+  if (st.phase === 'bet') {
+    const none = st.mode === 'none';
+    return `<div class="role"><span>${none ? '🎯 ทายผล' : '🪙 วางเดิมพัน'} · ${tno(st)}</span>${st.rem ? `<span class="clk">⏱ <b id="clk">${Math.ceil(st.rem / 1000)}</b></span>` : ''}</div>
+      ${none ? `<div class="bal"><span>${st.pick ? '✅ ทายแล้ว เปลี่ยนได้จนหมดเวลา' : '👆 แตะช่องเพื่อทาย'}</span></div>`
+      : `<div class="bal"><span>แทงแล้ว <b>${fmt(st.staked)}</b></span><span>เหลือ <b>${fmt(st.me.score - st.staked)}</b></span></div>
+        <div class="chipbar">${st.chips.map(c => `<button data-chip="${c}" class="${S.chip === c ? 'on' : ''}">${c >= 1000 ? (c / 1000) + 'K' : c}</button>`).join('')}</div>`}
+      ${board(st)}
+      ${none ? '' : `<div class="acts"><button class="ghost" data-x="undo" ${st.bets.length ? '' : 'disabled'}>↶ ย้อน</button><button class="danger" data-x="clear" ${st.bets.length ? '' : 'disabled'}>✕ ล้าง</button><button class="go" data-x="repeat" ${st.canRepeat && !st.bets.length ? '' : 'disabled'}>🔁 แทงเหมือนตาก่อน</button></div><p class="muted" style="text-align:center;color:#fff;opacity:.8">เลือกชิป แล้วแตะช่องบนกระดาน แตะซ้ำเพื่อเพิ่ม</p>`}`;
+  }
+  if (st.phase === 'roll') return `<div class="role"><span>🎲 ${tno(st)}</span><span>ปิดรับแทงแล้ว</span></div><div class="stage"><div class="dice shake">${[2, 4, 6].map(dieH).join('')}</div><h2 style="margin:14px 0 0">กำลังเขย่า… ดูจอใหญ่!</h2></div>${mybets(st)}`;
+  // result
+  const k = S.landKey !== st.pin + st.round; S.landKey = st.pin + st.round;
+  const r = st.delta > 0 ? 'win' : st.delta < 0 ? 'lose' : '';
+  return `<div class="role"><span>🎲 ผล${tno(st)}</span><span class="kb ${st.kind}">${esc(st.lab)}</span></div>
+    <div class="stage"><div class="dice ${k ? 'land' : ''}">${st.dice.map(dieH).join('')}</div><div style="font-size:1.4em;font-weight:800;margin-top:8px">รวม ${st.sum}</div></div>
+    <div class="res ${r}"><div class="t">${st.delta > 0 ? '🎉 ได้แต้ม!' : st.delta < 0 ? '😭 เสียแต้ม' : st.mode === 'none' ? '😅 ยังไม่ถูก' : '🤝 เท่าทุน'}</div><div class="d">${sgn(st.delta || 0)}</div></div>${mybets(st)}${top5(st)}`;
+}
+render();
+</script>
+</body>
+</html>
