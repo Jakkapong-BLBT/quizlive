@@ -172,7 +172,7 @@ module.exports = function hilo({ app, io, userFromCookie, pinTaken }) {
       canRepeat: !!(p.lastBets && p.lastBets.length), delta: show ? p.delta : null,
       dice: show ? room.dice : null, lab: show && room.dice ? label(room.dice) : '', kind: show && room.dice ? kind(room.dice) : '', sum: show && room.dice ? sumOf(room.dice) : 0,
       hist: room.hist.slice(0, 10).map(h => h.k), commit: room.phase === 'lobby' ? '' : room.commit, salt: show ? room.salt : '',
-      top: ranked(room).slice(0, 5).map(x => ({ n: x.name, s: x.score, r: rk[x.id], me: x.id === p.id })),
+      top: ranked(room).slice(0, 10).map(x => ({ n: x.name, s: x.score, r: rk[x.id], me: x.id === p.id })),
     };
   }
 
