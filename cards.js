@@ -41,15 +41,16 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
 
   /* ---------- ตั้งค่า ---------- */
   function cleanSet(b = {}, old = {}) {
-    const o = { ...{ start: 1000, bets: [10, 20, 50, 100], betMode: 'choose', fixed: 20, dt: 20, per: 12, dealerMode: 'host', auto: true, rot: true, sp: true }, ...old };
+    const o = { ...{ start: 1000, bets: [10, 20, 50, 100], betMode: 'choose', fixed: 20, dt: 20, per: 12, dealerMode: 'host', auto: true, rot: true, sp: true, rounds: 10, autoNext: false }, ...old };
     if (b.start !== undefined) o.start = int(b.start, 0, 1e7, 1000);
     if (b.bets !== undefined) { const a = String(Array.isArray(b.bets) ? b.bets.join(',') : b.bets).split(/[ ,]+/).map(Number).filter(x => Number.isInteger(x) && x > 0 && x <= 1e6); o.bets = [...new Set(a)].slice(0, 6); if (!o.bets.length) o.bets = [10]; }
-    if (b.betMode !== undefined) o.betMode = b.betMode === 'fixed' ? 'fixed' : 'choose';
+    if (b.betMode !== undefined) o.betMode = ['fixed', 'none'].includes(b.betMode) ? b.betMode : 'choose';
+    if (b.rounds !== undefined) o.rounds = int(b.rounds, 0, 200, 10);
     if (b.fixed !== undefined) o.fixed = int(b.fixed, 1, 1e6, 20);
     if (b.dt !== undefined) o.dt = int(b.dt, 0, 120, 20);
     if (b.per !== undefined) o.per = int(b.per, 2, 17, 12);
     if (b.dealerMode !== undefined) o.dealerMode = b.dealerMode === 'player' ? 'player' : 'host';
-    for (const k of ['auto', 'rot', 'sp']) if (b[k] !== undefined) o[k] = !!b[k];
+    for (const k of ['auto', 'rot', 'sp', 'autoNext']) if (b[k] !== undefined) o[k] = !!b[k];
     return o;
   }
 
@@ -102,7 +103,17 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
   }
 
   /* ---------- รอบการเล่น ---------- */
+  const NOBET = 10; // โหมดไม่มีเดิมพัน: ชนะได้ 10 × เด้ง ไม่หักแต้มเมื่อแพ้
+  const isFinal = room => room.set.rounds > 0 && room.round >= room.set.rounds;
+  function toLB(room) {
+    clearTimeout(room.lbT); clearTimeout(room.nextT); room.nextAt = 0;
+    room.phase = isFinal(room) ? 'final' : 'lb';
+    if (room.phase === 'lb' && room.set.autoNext) { room.nextAt = Date.now() + 10000; room.nextT = setTimeout(() => { if (room.phase === 'lb') startRound(room); }, 10000); }
+    touch(room);
+  }
   function startRound(room) {
+    clearTimeout(room.nextT); room.nextAt = 0;
+    if (isFinal(room)) return false;
     ensureTables(room);
     room.round++; room.phase = 'round'; room.allShown = false; clearTimeout(room.lbT);
     room.prevRank = ranked(room).map(p => p.id); room.last = {}; room.roundFeed = [];
@@ -111,8 +122,8 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
       t.hands = new Map(); t.dh = []; t.dAct = ''; t.dDelta = 0; t.showAt = 0;
       const ps = atTable(room, t.no).filter(p => p.connected && p.id !== t.dealer);
       if (!ps.length) { t.ph = 'idle'; continue; }
-      const fixed = room.set.betMode === 'fixed';
-      for (const p of ps) t.hands.set(p.id, { c: [], bet: fixed ? room.set.fixed : room.set.bets[0], bt: fixed, act: '', res: '', delta: 0 });
+      const mode = room.set.betMode, fixed = mode !== 'choose';
+      for (const p of ps) t.hands.set(p.id, { c: [], bet: mode === 'none' ? 0 : mode === 'fixed' ? room.set.fixed : room.set.bets[0], bt: fixed, act: '', res: '', delta: 0 });
       t.ph = 'bet';
       if (fixed) deal(room, t); else setTimer(room, t, () => deal(room, t));
     }
@@ -167,15 +178,17 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
     for (const [pid, h] of t.hands) {
       const v = evalHand(h.c, sp), r = cmp(v, dv);
       h.res = r > 0 ? 'win' : r < 0 ? 'lose' : 'tie';
-      h.delta = r > 0 ? h.bet * v.deng : r < 0 ? -h.bet * dv.deng : 0;
-      tot -= h.delta; if (r > 0) wins++;
-      const p = room.players.get(pid); if (p) p.score += h.delta;
+      if (room.set.betMode === 'none') { h.delta = r > 0 ? NOBET * v.deng : 0; if (r < 0) tot += NOBET * dv.deng; }
+      else { h.delta = r > 0 ? h.bet * v.deng : r < 0 ? -h.bet * dv.deng : 0; tot -= h.delta; }
+      if (r > 0) wins++;
+      const p = room.players.get(pid); if (p) { p.score += h.delta; if (r > 0) p.wins = (p.wins || 0) + 1; }
       room.last[pid] = h.delta;
-      if (p && (v.sp || (v.pok && v.deng > 1) || h.delta >= h.bet * 3)) feed(room, `🔥 ${p.name} (โต๊ะ ${t.no}) ${v.lab} ${h.res === 'win' ? '+' + h.delta : ''}`.trim());
+      if (p && (v.sp || (v.pok && v.deng > 1) || v.deng >= 3)) feed(room, `🔥 ${p.name} (โต๊ะ ${t.no}) ${v.lab} ${h.res === 'win' ? '+' + h.delta : ''}`.trim());
     }
+    if (room.set.betMode === 'none' && tot < 0) tot = 0;
     t.dDelta = tot;
-    if (t.dealer === 'host') room.bank += tot;
-    else { const d = room.players.get(t.dealer); if (d) { d.score += tot; room.last[d.id] = tot; } }
+    if (t.dealer === 'host') room.bank += room.set.betMode === 'none' ? 0 : tot;
+    else { const d = room.players.get(t.dealer); if (d) { d.score += tot; room.last[d.id] = tot; if (tot > 0) d.wins = (d.wins || 0) + 1; } }
     const dn = pname(room, t.dealer);
     if (t.hands.size >= 3 && wins === 0 && [...t.hands.values()].every(h => h.res === 'lose')) feed(room, `👑 เจ้ามือโต๊ะ ${t.no} (${dn}) กินรวบทั้งโต๊ะ!`);
     else if (t.hands.size >= 3 && [...t.hands.values()].every(h => h.res === 'win')) feed(room, `💸 เจ้ามือโต๊ะ ${t.no} (${dn}) จ่ายรวบทั้งโต๊ะ!`);
@@ -185,7 +198,7 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
     const active = room.tables.filter(x => x.ph !== 'idle');
     if (active.every(x => x.ph === 'show')) {
       room.allShown = true;
-      room.lbT = setTimeout(() => { if (room.phase === 'round' && room.allShown) { room.phase = 'lb'; touch(room); } }, 7000);
+      room.lbT = setTimeout(() => { if (room.phase === 'round' && room.allShown) toLB(room); }, 5000);
     }
     touch(room, t);
   }
@@ -197,10 +210,11 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
   }
 
   /* ---------- อันดับ ---------- */
-  const ranked = room => [...room.players.values()].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt);
+  // อันดับ: แต้มมากกว่า → ถ้าเท่ากัน ชนะหลายตากว่า → ถ้ายังเท่า อันดับร่วม
+  const ranked = room => [...room.players.values()].sort((a, b) => b.score - a.score || (b.wins || 0) - (a.wins || 0) || a.joinedAt - b.joinedAt);
   function rankMap(room) {
     const L = ranked(room), r = {};
-    L.forEach((p, i) => { r[p.id] = i && L[i - 1].score === p.score ? r[L[i - 1].id] : i + 1; });
+    L.forEach((p, i) => { const q = L[i - 1]; r[p.id] = i && q.score === p.score && (q.wins || 0) === (p.wins || 0) ? r[q.id] : i + 1; });
     return r;
   }
 
@@ -224,8 +238,8 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
   function hostView(room) {
     const rk = rankMap(room);
     return {
-      pin: room.pin, set: room.set, phase: room.phase, round: room.round, locked: room.locked, allShown: room.allShown, bank: room.bank, now: Date.now(),
-      players: ranked(room).map(p => ({ id: p.id, name: p.name, score: p.score, table: p.table, on: p.connected, rank: rk[p.id], last: room.last[p.id] ?? null, prev: room.prevRank.indexOf(p.id) })),
+      pin: room.pin, set: room.set, phase: room.phase, round: room.round, nextIn: room.nextAt ? Math.max(0, room.nextAt - Date.now()) : 0, over: isFinal(room) && room.phase !== 'round', locked: room.locked, allShown: room.allShown, bank: room.bank, now: Date.now(),
+      players: ranked(room).map(p => ({ id: p.id, name: p.name, score: p.score, wins: p.wins || 0, table: p.table, on: p.connected, rank: rk[p.id], last: room.last[p.id] ?? null, prev: room.prevRank.indexOf(p.id) })),
       tables: room.tables.map(t => tableView(room, t)), feed: room.feed.slice(0, 10),
     };
   }
@@ -233,10 +247,10 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
     const rk = rankMap(room), t = room.tables[p.table - 1], h = t && t.hands.get(p.id), sp = room.set.sp;
     const isD = !!t && t.dealer === p.id && room.phase !== 'lobby' && t.ph !== 'idle';
     const o = {
-      pin: room.pin, phase: room.phase, round: room.round, now: Date.now(), table: p.table || 0,
+      pin: room.pin, phase: room.phase, round: room.round, rounds: room.set.rounds, now: Date.now(), table: p.table || 0,
       me: { name: p.name, score: p.score, rank: rk[p.id], of: room.players.size },
       tph: t ? t.ph : 'idle', dn: t ? pname(room, t.dealer) : '', isD, inR: !!h, bets: room.set.bets, betMode: room.set.betMode, rem: t ? rem(t) : 0,
-      top: ranked(room).slice(0, 5).map(x => ({ n: x.name, s: x.score, me: x.id === p.id })),
+      top: ranked(room).slice(0, 5).map(x => ({ n: x.name, s: x.score, r: rk[x.id], me: x.id === p.id })),
     };
     if (h) { o.bet = h.bet; o.bt = h.bt; o.act = h.act; o.canAct = t.ph === 'play' && !h.act && t.dAct !== 'pok'; if (h.c.length) { o.hand = plain(h.c); o.ev = evalHand(h.c, sp); } if (t.ph === 'show') { o.res = h.res; o.delta = h.delta; } }
     if (isD) { o.hand = plain(t.dh); o.ev = t.dh.length ? evalHand(t.dh, sp) : null; o.act = t.dAct; o.canAct = t.ph === 'dealer' && !t.dAct; if (t.ph === 'show') { o.delta = t.dDelta; o.res = t.dDelta > 0 ? 'win' : t.dDelta < 0 ? 'lose' : 'tie'; } }
@@ -257,7 +271,7 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
     const all = room.dirtyAll, tabs = room.dirty;
     for (const p of room.players.values()) {
       if (!p.socketId || !p.connected) continue;
-      if (all || tabs.has(p.table) || room.phase === 'lb') nsp.to(p.socketId).emit('player:state', playerView(room, p));
+      if (all || tabs.has(p.table) || room.phase === 'lb' || room.phase === 'final') nsp.to(p.socketId).emit('player:state', playerView(room, p));
     }
     // อันดับเปลี่ยนเมื่อโต๊ะใดเปิดไพ่ → ส่งให้ทุกคนเฉพาะตอนนั้น (คะแนน/อันดับบนหัวจอ)
     room.dirtyAll = false; room.dirty = new Set();
@@ -297,7 +311,8 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
       if (room.phase === 'lobby' && (old.per !== room.set.per || old.dealerMode !== room.set.dealerMode)) room.tables.forEach(t => { if (room.set.dealerMode === 'host') t.dealer = 'host'; });
       touch(room);
     }));
-    socket.on('host:start', H((_, ack) => { const ok = startRound(room); if (typeof ack === 'function') ack({ ok, error: ok ? '' : 'ยังไม่มีผู้เล่นออนไลน์ ให้ผู้เล่นสแกน QR เข้าห้องก่อน' }); }));
+    socket.on('host:start', H((_, ack) => { const ok = startRound(room); if (typeof ack === 'function') ack({ ok, error: ok ? '' : isFinal(room) ? 'ครบจำนวนตาแล้ว กด “เริ่มเกมใหม่” หรือเพิ่มจำนวนตาในตั้งค่า' : 'ยังไม่มีผู้เล่นออนไลน์ ให้ผู้เล่นสแกน QR เข้าห้องก่อน' }); }));
+    socket.on('host:newgame', H(() => { for (const p of room.players.values()) p.score = room.set.betMode === 'none' ? 0 : room.set.start, p.wins = 0; room.bank = 0; room.round = 0; room.feed = []; room.last = {}; room.prevRank = []; cancelRound(room); }));
     socket.on('host:deal', H(no => { for (const t of no ? [tableOf(no)] : room.tables) if (t && t.ph === 'bet') deal(room, t); }));
     socket.on('host:skip', H(no => {
       for (const t of no ? [tableOf(no)] : room.tables) {
@@ -309,8 +324,8 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
     }));
     socket.on('host:dact', H(({ no, a } = {}) => { const t = tableOf(no); if (t) dealerAct(room, t, a === 'draw' ? 'draw' : 'stand'); }));
     socket.on('host:peek', H((no, ack) => { const t = tableOf(no); if (typeof ack === 'function') ack(t && t.dh.length ? { ok: true, dh: plain(t.dh), lab: evalHand(t.dh, room.set.sp).lab } : { ok: false }); }));
-    socket.on('host:lb', H(() => { clearTimeout(room.lbT); room.phase = 'lb'; touch(room); }));
-    socket.on('host:end', H(() => { if (room.phase === 'round' && !room.allShown) cancelRound(room); else { room.tables.forEach(t => { clearTimers(t); t.ph = 'idle'; t.hands = new Map(); t.dh = []; t.dAct = ''; }); room.phase = 'lobby'; touch(room); } }));
+    socket.on('host:lb', H(() => { if (room.phase === 'round' && room.allShown) toLB(room); }));
+    socket.on('host:end', H(() => { clearTimeout(room.nextT); room.nextAt = 0; if (room.phase === 'round' && !room.allShown) cancelRound(room); else { room.tables.forEach(t => { clearTimers(t); t.ph = 'idle'; t.hands = new Map(); t.dh = []; t.dAct = ''; }); room.phase = 'lobby'; touch(room); } }));
     socket.on('host:cancel', H(() => cancelRound(room)));
     socket.on('host:lock', H(v => { room.locked = !!v; touch(room); }));
     socket.on('host:shuffle', H(() => { if (room.phase === 'round' && !room.allShown) return; shuffleTables(room); room.phase = 'lobby'; touch(room); }));
@@ -326,7 +341,7 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
       for (const t of room.tables) if (t.dealer === p.id) t.dealer = 'host';
       p.table = n; touch(room);
     }));
-    socket.on('host:reset', H(() => { for (const p of room.players.values()) p.score = room.set.start; room.bank = 0; room.round = 0; room.feed = []; room.last = {}; room.prevRank = []; cancelRound(room); }));
+    socket.on('host:reset', H(() => { for (const p of room.players.values()) p.score = room.set.betMode === 'none' ? 0 : room.set.start, p.wins = 0; room.bank = 0; room.round = 0; room.feed = []; room.last = {}; room.prevRank = []; cancelRound(room); }));
     socket.on('host:kick', H(id => {
       const p = room.players.get(id); if (!p) return;
       for (const t of room.tables) { t.hands.delete(id); if (t.dealer === id) t.dealer = 'host'; }
@@ -335,7 +350,7 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
       touch(room);
     }));
     socket.on('host:close', H(() => {
-      room.tables.forEach(clearTimers); clearTimeout(room.lbT);
+      room.tables.forEach(clearTimers); clearTimeout(room.lbT); clearTimeout(room.nextT);
       for (const p of room.players.values()) if (p.socketId) nsp.to(p.socketId).emit('player:closed');
       rooms.delete(room.pin); room = null; role = null;
     }));
@@ -358,7 +373,7 @@ module.exports = function cards({ app, io, userFromCookie, pinTaken }) {
       if (!nm) return ack?.({ ok: false, error: 'กรุณาใส่ชื่อ' });
       if (r.names.has(nm.toLowerCase())) return ack?.({ ok: false, error: 'ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่น' });
       if (r.players.size >= 500) return ack?.({ ok: false, error: 'ห้องเต็มแล้ว' });
-      const p = { id: token(), name: nm, score: r.set.start, table: 0, socketId: socket.id, connected: true, joinedAt: Date.now() };
+      const p = { id: token(), name: nm, score: r.set.betMode === 'none' ? 0 : r.set.start, table: 0, socketId: socket.id, connected: true, joinedAt: Date.now() };
       r.players.set(p.id, p); r.names.add(nm.toLowerCase());
       room = r; player = p; role = 'player';
       ensureTables(r);

@@ -127,29 +127,31 @@ function hand(st) {
     ${h.length && h.every((_, i) => up(i)) && st.ev ? `<div class="ev">${esc(st.ev.lab)}</div>` : h.length ? '<div class="hint">👆 แตะไพ่เพื่อเปิดดู (แอบดูคนเดียวนะ)</div>' : ''}`;
 }
 const clk = st => st.rem ? `<div class="clk">⏱ <b id="clk">${Math.ceil(st.rem / 1000)}</b> วิ</div>` : '';
-const top5 = st => st.top && st.top.length ? `<div class="top5"><div style="background:none;padding:0 4px;opacity:.85">🏆 5 อันดับแรก</div>${st.top.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${i + 1}. ${esc(p.n)}</span><b>${fmt(p.s)}</b></div>`).join('')}</div>` : '';
+const top5 = st => st.top && st.top.length ? `<div class="top5"><div style="background:none;padding:0 4px;opacity:.85">🏆 5 อันดับแรก</div>${st.top.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${p.r || i + 1}. ${esc(p.n)}</span><b>${fmt(p.s)}</b></div>`).join('')}</div>` : '';
+const tno = st => 'ตาที่ ' + st.round + (st.rounds ? '/' + st.rounds : '');
 function game(st) {
-  if (st.phase === 'lb') return `<div class="box"><div style="font-size:52px">🏆</div><h2>ดูอันดับบนจอใหญ่!</h2><p style="font-size:1.3em;margin:0">คุณอยู่อันดับ <b>${st.me.rank}</b> จาก ${st.me.of} คน</p><p style="font-size:1.4em;margin:0">💰 ${fmt(st.me.score)}</p></div>${top5(st)}`;
+  if (st.phase === 'final') return `<div class="box"><div style="font-size:60px">${st.me.rank <= 3 ? ['🥇', '🥈', '🥉'][st.me.rank - 1] : '🏁'}</div><h2>จบเกมแล้ว!</h2><p style="font-size:1.3em;margin:0">คุณได้อันดับ <b>${st.me.rank}</b> จาก ${st.me.of} คน</p><p style="font-size:1.4em;margin:0">💰 ${fmt(st.me.score)} แต้ม</p><p class="muted" style="margin:0">ดูโพเดียมบนจอใหญ่ได้เลย</p></div>${top5(st)}`;
+  if (st.phase === 'lb') return `<div class="box"><div style="font-size:52px">🏆</div><h2>อันดับหลัง${tno(st)}</h2><p style="font-size:1.3em;margin:0">คุณอยู่อันดับ <b>${st.me.rank}</b> จาก ${st.me.of} คน</p><p style="font-size:1.4em;margin:0">💰 ${fmt(st.me.score)}</p></div>${top5(st)}`;
   if (st.phase === 'lobby' || st.tph === 'idle' || (!st.inR && !st.isD)) {
     const lobby = st.phase === 'lobby';
-    return `<div class="box"><div style="font-size:54px">${lobby ? '✅' : '⏳'}</div><h2>${lobby ? 'เข้าห้องแล้ว!' : 'รอรอบถัดไปนะ'}</h2><p style="margin:0">${lobby ? 'ดูจอใหญ่ รอผู้จัดเริ่มรอบ' : 'รอบนี้เริ่มไปแล้ว รอบหน้าได้เล่นแน่นอน'}</p>${st.table ? `<p class="muted" style="margin:0">คุณอยู่โต๊ะ ${st.table}</p>` : ''}</div>${top5(st)}`;
+    return `<div class="box"><div style="font-size:54px">${lobby ? '✅' : '⏳'}</div><h2>${lobby ? 'เข้าห้องแล้ว!' : 'รอตาถัดไปนะ'}</h2><p style="margin:0">${lobby ? 'ดูจอใหญ่ รอผู้จัดเริ่มเกม' + (st.rounds ? ' (เล่น ' + st.rounds + ' ตา)' : '') : 'ตานี้เริ่มไปแล้ว ตาหน้าได้เล่นแน่นอน'}</p>${st.table ? `<p class="muted" style="margin:0">คุณอยู่โต๊ะ ${st.table}</p>` : ''}</div>${top5(st)}`;
   }
   if (st.tph === 'show') {
     const r = st.res;
-    return `<div class="res ${r}"><div class="t">${st.isD ? '👑 ' : ''}${r === 'win' ? '🎉 ชนะ!' : r === 'lose' ? '😭 แพ้' : '🤝 เสมอ'}</div><div class="d">${sgn(st.delta || 0)}</div>${st.isD ? '<div>ผลรวมเจ้ามือรอบนี้</div>' : ''}</div>${hand(st)}
+    return `<div class="res ${r}"><div class="t">${st.isD ? '👑 ' : ''}${r === 'win' ? '🎉 ชนะ!' : r === 'lose' ? '😭 แพ้' : '🤝 เสมอ'}</div><div class="d">${sgn(st.delta || 0)}</div>${st.isD ? '<div>ผลรวมเจ้ามือตานี้</div>' : ''}</div>${hand(st)}
       ${st.dh && !st.isD ? `<div class="dbox"><div class="muted" style="color:#fff;opacity:.8">ไพ่เจ้ามือ (${esc(st.dn)})</div><div class="hand sm">${st.dh.map(c => cardH(c)).join('')}</div><div>${esc(st.dev.lab)}</div></div>` : ''}${top5(st)}`;
   }
   if (st.isD) {
     const my = st.tph === 'dealer' && st.canAct;
-    return `<div class="role">👑 คุณเป็นเจ้ามือโต๊ะ ${st.table} รอบนี้</div>${st.hand && st.hand.length ? hand(st) : ''}
+    return `<div class="role">👑 คุณเป็นเจ้ามือโต๊ะ ${st.table} · ${tno(st)}</div>${st.hand && st.hand.length ? hand(st) : ''}
       ${my ? `${clk(st)}<div class="btns"><button class="draw" data-act="draw">🃏 ขอไพ่</button><button class="stand" data-act="stand">✋ ไม่ขอ</button></div>`
       : `<div class="wait">${st.tph === 'bet' ? '⏳ รอผู้เล่นวางเดิมพัน…' : st.tph === 'play' ? (st.act === 'pok' ? '🔥 คุณป๊อก! เปิดไพ่ทันที' : '⏳ รอผู้เล่นตัดสินใจ…') : '✅ เลือกแล้ว รอเปิดไพ่'}</div>`}`;
   }
-  if (st.tph === 'bet') return `<div class="role">🪙 วางเดิมพันรอบที่ ${st.round} · โต๊ะ ${st.table}</div>${clk(st)}
+  if (st.tph === 'bet') return `<div class="role">🪙 วางเดิมพัน · ${tno(st)} · โต๊ะ ${st.table}</div>${clk(st)}
     <div class="bets">${st.bets.map(v => `<button data-bet="${v}" class="${st.bt && st.bet === v ? 'on' : ''}">${fmt(v)}</button>`).join('')}</div>
     <p class="hint">${st.bt ? `✅ วาง ${fmt(st.bet)} แล้ว เปลี่ยนได้จนกว่าจะแจกไพ่` : 'เลือกจำนวนแต้มที่จะลง'}</p>`;
   const w = st.act === 'pok' ? '🔥 ป๊อก! รอเปิดไพ่' : st.act === 'draw' ? '🃏 ขอไพ่แล้ว รอเจ้ามือ…' : st.act === 'stand' ? '✋ ไม่ขอ รอเจ้ามือ…' : '';
-  return `<div class="role">เดิมพัน 🪙 ${fmt(st.bet)} · เจ้ามือ ${esc(st.dn)}</div>${hand(st)}
+  return `<div class="role">${st.betMode === 'none' ? tno(st) : 'เดิมพัน 🪙 ' + fmt(st.bet)} · เจ้ามือ ${esc(st.dn)}</div>${hand(st)}
     ${st.canAct ? `${clk(st)}<div class="btns"><button class="draw" data-act="draw">🃏 ขอไพ่</button><button class="stand" data-act="stand">✋ ไม่ขอ</button></div>`
     : `<div class="wait">${w || (st.tph === 'dealer' ? '⏳ รอเจ้ามือตัดสินใจ…' : '⏳ รอสักครู่…')}</div>`}`;
 }
